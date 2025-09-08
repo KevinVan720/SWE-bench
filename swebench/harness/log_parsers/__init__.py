@@ -6,6 +6,7 @@ from swebench.harness.log_parsers.php import MAP_REPO_TO_PARSER_PHP
 from swebench.harness.log_parsers.python import MAP_REPO_TO_PARSER_PY
 from swebench.harness.log_parsers.ruby import MAP_REPO_TO_PARSER_RUBY
 from swebench.harness.log_parsers.rust import MAP_REPO_TO_PARSER_RUST
+from swebench.harness.log_parsers.dart import MAP_REPO_TO_PARSER_DART
 
 MAP_REPO_TO_PARSER = {
     **MAP_REPO_TO_PARSER_C,
@@ -16,6 +17,7 @@ MAP_REPO_TO_PARSER = {
     **MAP_REPO_TO_PARSER_PY,
     **MAP_REPO_TO_PARSER_RUST,
     **MAP_REPO_TO_PARSER_RUBY,
+    **MAP_REPO_TO_PARSER_DART,
 }
 
 

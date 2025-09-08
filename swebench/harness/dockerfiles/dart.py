@@ -22,7 +22,7 @@ RUN apt-get update && apt-get install -y \
 
 # Install Dart SDK
 ENV DART_SDK_VERSION={dart_sdk_version}
-RUN curl -fsSL https://storage.googleapis.com/dart-archive/channels/stable/release/${DART_SDK_VERSION}/sdk/dartsdk-linux-{dart_arch}-release.zip -o /tmp/dart.zip && \
+RUN curl -fsSL https://storage.googleapis.com/dart-archive/channels/stable/release/${{DART_SDK_VERSION}}/sdk/dartsdk-linux-{dart_arch}-release.zip -o /tmp/dart.zip && \
   mkdir -p /usr/lib/dart && \
   unzip -q /tmp/dart.zip -d /usr/lib && \
   mv /usr/lib/dart-sdk /usr/lib/dart && \
@@ -33,14 +33,17 @@ RUN curl -fsSL https://storage.googleapis.com/dart-archive/channels/stable/relea
 
 # Install Flutter SDK (Linux) for flutter packages' unit tests
 ENV FLUTTER_VERSION={flutter_version}
-RUN curl -fsSL https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz -o /tmp/flutter.tar.xz && \
+RUN curl -fsSL https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${{FLUTTER_VERSION}}-stable.tar.xz -o /tmp/flutter.tar.xz && \
   mkdir -p /opt && \
   tar -xJf /tmp/flutter.tar.xz -C /opt && \
   rm -f /tmp/flutter.tar.xz
-ENV PATH="/opt/flutter/bin:/opt/flutter/bin/cache/dart-sdk/bin:/usr/lib/dart/bin:${PATH}"
+ENV PATH="/opt/flutter/bin:/opt/flutter/bin/cache/dart-sdk/bin:/usr/lib/dart/bin:${{PATH}}"
 
-# Precache flutter (no analytics) to avoid first-run cost
-RUN flutter config --no-analytics && flutter precache --no-android-sdk
+# Allow git operations inside Flutter SDK directory (avoid "dubious ownership")
+RUN git config --global --add safe.directory /opt/flutter
+
+# Precache flutter (no analytics) to avoid first-run cost (non-fatal)
+RUN flutter config --no-analytics && (flutter precache --no-android-sdk || true) && flutter --version
 
 RUN useradd -m -s /bin/bash nonroot
 """

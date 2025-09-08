@@ -207,10 +207,9 @@ def choose_flutter_version(constraint: Optional[str]) -> str:
 
 
 @functools.lru_cache(maxsize=1)
-def load_flutter_dart_map() -> dict:
-    """Load official Flutter→Dart SDK mapping from Flutter release metadata."""
+def load_flutter_releases() -> list[dict]:
+    """Return stable Flutter releases with version, dart_sdk_version, and release_date if present."""
     url = "https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json"
-    mapping = {}
     try:
         logging.getLogger(LOGGER_NAME).info("Fetching Flutter releases mapping …")
         r = requests.get(url, timeout=30)
@@ -218,31 +217,40 @@ def load_flutter_dart_map() -> dict:
             logging.getLogger(LOGGER_NAME).warning(
                 f"Flutter releases mapping HTTP {r.status_code}"
             )
-            return mapping
+            return []
         data = r.json()
         releases = data.get("releases", [])
         logging.getLogger(LOGGER_NAME).info(
             f"Flutter releases entries: {len(releases)}"
         )
+        out = []
         for rel in releases:
-            # Only include stable channel entries
-            channel = rel.get("channel")
-            if channel != "stable":
+            if rel.get("channel") != "stable":
                 continue
             ver = rel.get("version")
             dart_ver = rel.get("dart_sdk_version")
             if not ver or not dart_ver:
                 continue
-            # Normalize dart version to x.y.z (strip build/prerelease info)
             m = re.search(r"\b(\d+\.\d+\.\d+)\b", str(dart_ver))
             dart_clean = m.group(1) if m else str(dart_ver)
-            mapping[ver] = dart_clean
-        logging.getLogger(LOGGER_NAME).info(
-            f"Flutter→Dart versions mapped: {len(mapping)}"
-        )
+            out.append({
+                "version": ver,
+                "dart": dart_clean,
+                "release_date": rel.get("release_date"),
+            })
+        return out
     except Exception:
         logging.getLogger(LOGGER_NAME).exception("Failed to load Flutter releases mapping")
-        pass
+        return []
+
+
+@functools.lru_cache(maxsize=1)
+def load_flutter_dart_map() -> dict:
+    rels = load_flutter_releases()
+    mapping = {r["version"]: r["dart"] for r in rels}
+    logging.getLogger(LOGGER_NAME).info(
+        f"Flutter→Dart versions mapped: {len(mapping)}"
+    )
     return mapping
 
 
@@ -315,6 +323,101 @@ def pick_flutter_and_dart(flutter_constraint: Optional[str], dart_constraint: Op
         chosen = known[0]
 
     dart = flutter_to_dart.get(chosen) or choose_dart_version(dart_constraint)
+    return chosen, dart
+
+
+def get_pr_created_at(owner: str, repo: str, pr_number: str) -> Optional[dt.datetime]:
+    try:
+        url = f"{GITHUB_API}/repos/{owner}/{repo}/pulls/{pr_number}"
+        r = requests.get(url, headers=get_auth_header(), timeout=30)
+        if r.status_code != 200:
+            return None
+        created_at = r.json().get("created_at")
+        if not created_at:
+            return None
+        # e.g., 2024-06-01T12:34:56Z
+        return dt.datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+    except Exception:
+        return None
+
+
+def select_flutter_by_pr_date(owner: str, name: str, pr_number: str) -> Tuple[str, str]:
+    """Pick the latest stable Flutter release available on or before the PR creation date."""
+    releases = load_flutter_releases()
+    if not releases:
+        # Fallback: pick the latest overall
+        m = load_flutter_dart_map()
+        if not m:
+            return ("3.22.2", "3.4.3")
+        latest = sorted(m.keys(), key=_parse_semver_tuple)[-1]
+        return latest, m[latest]
+
+    created_at = get_pr_created_at(owner, name, pr_number)
+    if created_at is not None:
+        releases = [
+            r for r in releases
+            if r.get("release_date") and dt.datetime.fromisoformat(r["release_date"].replace("Z", "+00:00")) <= created_at
+        ] or releases
+
+    # Choose the max by semver among filtered releases
+    chosen = sorted(releases, key=lambda r: _parse_semver_tuple(r["version"]))[-1]
+    return chosen["version"], chosen["dart"]
+
+def select_flutter_by_date_and_constraints(owner: str, name: str, base_commit: str, pr_number: str,
+                                           flutter_constraint: Optional[str], dart_constraint: Optional[str]) -> Tuple[str, str]:
+    releases = load_flutter_releases()
+    flutter_to_dart = {r["version"]: r["dart"] for r in releases}
+
+    created_at = get_pr_created_at(owner, name, pr_number)
+    if created_at is not None:
+        releases = [r for r in releases if r.get("release_date") and dt.datetime.fromisoformat(r["release_date"].replace("Z", "+00:00")) <= created_at]
+    # Compute required dart lower bound across repo packages at base commit
+    dart_lowers: list[str] = []
+    for path in list_pubspec_paths(owner, name, base_commit):
+        content = fetch_pubspec_at_path(owner, name, base_commit, path)
+        if not content:
+            continue
+        info = parse_pubspec(content)
+        lb = _constraint_lower_bound(info.dart_constraint)
+        if lb:
+            dart_lowers.append(lb)
+    lb_top = _constraint_lower_bound(dart_constraint)
+    if lb_top:
+        dart_lowers.append(lb_top)
+    max_dart = None
+    if dart_lowers:
+        max_dart = sorted(dart_lowers, key=_parse_semver_tuple)[-1]
+
+    # Minimum flutter from flutter constraint lower bound
+    min_flutter = _constraint_lower_bound(flutter_constraint)
+
+    # Convert max_dart to minimum flutter requiring at least that dart
+    req_flutter_from_dart = None
+    if max_dart:
+        for r in sorted(releases, key=lambda x: _parse_semver_tuple(x["version"])):
+            if _parse_semver_tuple(r["dart"]) >= _parse_semver_tuple(max_dart):
+                req_flutter_from_dart = r["version"]
+                break
+
+    # Final minimum flutter: max(min_flutter, req_flutter_from_dart)
+    targets = [v for v in [min_flutter, req_flutter_from_dart] if v]
+    min_required_flutter = None
+    if targets:
+        min_required_flutter = sorted(targets, key=_parse_semver_tuple)[-1]
+
+    chosen = None
+    if min_required_flutter:
+        for r in sorted(releases, key=lambda x: _parse_semver_tuple(x["version"])):
+            if _parse_semver_tuple(r["version"]) >= _parse_semver_tuple(min_required_flutter):
+                chosen = r["version"]
+                break
+    if not chosen and releases:
+        # fallback to latest by date bound
+        chosen = sorted(releases, key=lambda x: _parse_semver_tuple(x["version"]))[-1]["version"]
+    dart = flutter_to_dart.get(chosen) if chosen else None
+    if not chosen or not dart:
+        # final fallback to pick_flutter_and_dart simple
+        return pick_flutter_and_dart(flutter_constraint, dart_constraint)
     return chosen, dart
 
 
@@ -454,8 +557,6 @@ def generate_constants_per_version(repo_to_versions: dict[str, list[Tuple[str, P
             try:
                 if info.is_flutter:
                     flutter_ver, dart_ver = pick_flutter_and_dart(info.flutter_constraint, info.dart_constraint)
-                if info.is_flutter:
-                    flutter_ver, dart_ver = pick_flutter_and_dart(info.flutter_constraint, info.dart_constraint)
                 else:
                     flutter_ver = None
                     dart_ver = choose_dart_version(info.dart_constraint)
@@ -486,29 +587,146 @@ def generate_constants_per_version(repo_to_versions: dict[str, list[Tuple[str, P
     return "".join(lines)
 
 
+def generate_constants_per_pr(repo_to_prs: dict[str, list[Tuple[str, str, PubspecInfo]]]) -> str:
+    """Write constants keyed by PR number (string), similar to JS constants.
+
+    repo_to_prs: repo -> list of (pr_number, base_commit, PubspecInfo)
+    """
+    lines = []
+    lines.append("# Generated by swebench.collect.gen_dart_constants.py (dataset mode)\n\n")
+    lines.append("MAP_REPO_VERSION_TO_SPECS_DART = {\n")
+    for repo, items in repo_to_prs.items():
+        logging.getLogger(LOGGER_NAME).info(
+            f"Writing PR-keyed specs for {repo}: {len(items)} PRs"
+        )
+        lines.append(f"    \"{repo}\": {{\n")
+        seen_prs = set()
+        for pr_number, base_commit, info in items:
+            key = str(pr_number)
+            if key in seen_prs:
+                continue
+            seen_prs.add(key)
+            try:
+                if info.is_flutter:
+                    owner, name = repo.split("/", 1)
+                    flutter_ver, dart_ver = select_flutter_by_pr_date(owner, name, key)
+                else:
+                    flutter_ver = None
+                    dart_ver = choose_dart_version(info.dart_constraint)
+            except Exception:
+                logging.getLogger(LOGGER_NAME).exception(
+                    f"PR mapping failed for {repo}#{key}; falling back"
+                )
+                flutter_ver = None
+                dart_ver = choose_dart_version(info.dart_constraint)
+            install = "flutter pub get" if info.is_flutter else "dart pub get"
+            test_cmd = "flutter test -r json" if info.is_flutter else "dart test -r json"
+            lines.append(f"        \"{key}\": {{\n")
+            lines.append(f"            \"install\": [\"{install}\"],\n")
+            lines.append(f"            \"test_cmd\": [\"{test_cmd}\"],\n")
+            if flutter_ver:
+                lines.append("            \"docker_specs\": {\n")
+                lines.append(f"                \"dart_sdk_version\": \"{dart_ver}\",\n")
+                lines.append(f"                \"flutter_version\": \"{flutter_ver}\",\n")
+                lines.append("            },\n")
+            else:
+                lines.append("            \"docker_specs\": {\n")
+                lines.append(f"                \"dart_sdk_version\": \"{dart_ver}\",\n")
+                lines.append("            },\n")
+            lines.append("        },\n")
+        lines.append("    },\n")
+    lines.append("}\n\n")
+    lines.append("MAP_REPO_TO_INSTALL_DART = {}\n\n")
+    return "".join(lines)
+
+
+def fetch_pubspec_at_ref(owner: str, repo: str, ref: str) -> Optional[str]:
+    """Fetch pubspec.yaml at a specific git ref (branch, tag, or commit SHA)."""
+    # Try GitHub contents API with ref
+    url = f"{GITHUB_API}/repos/{owner}/{repo}/contents/pubspec.yaml?ref={ref}"
+    r = requests.get(url, headers=get_auth_header(), timeout=30)
+    if r.status_code == 200:
+        data = r.json()
+        if isinstance(data, dict) and data.get("content"):
+            try:
+                return base64.b64decode(data["content"]).decode("utf-8", errors="ignore")
+            except Exception:
+                pass
+    # Fallback to raw URL
+    raw = f"https://raw.githubusercontent.com/{owner}/{repo}/{ref}/pubspec.yaml"
+    r = requests.get(raw, timeout=30)
+    if r.status_code == 200:
+        return r.text
+    return None
+
+
+def find_pubspec_path(owner: str, repo: str, ref: str) -> Optional[str]:
+    """Search the git tree at ref for a pubspec.yaml path (handles monorepos)."""
+    url = f"{GITHUB_API}/repos/{owner}/{repo}/git/trees/{ref}?recursive=1"
+    r = requests.get(url, headers=get_auth_header(), timeout=30)
+    if r.status_code != 200:
+        return None
+    data = r.json() or {}
+    tree = data.get("tree", [])
+    candidates = [
+        entry.get("path")
+        for entry in tree
+        if isinstance(entry, dict)
+        and entry.get("type") == "blob"
+        and str(entry.get("path", "")).endswith("pubspec.yaml")
+    ]
+    if not candidates:
+        return None
+    # Prefer the shortest path (closest to repo root)
+    candidates.sort(key=lambda p: (p.count("/"), len(p)))
+    return candidates[0]
+
+
+def fetch_pubspec_at_path(owner: str, repo: str, ref: str, path: str) -> Optional[str]:
+    url = f"{GITHUB_API}/repos/{owner}/{repo}/contents/{path}?ref={ref}"
+    r = requests.get(url, headers=get_auth_header(), timeout=30)
+    if r.status_code == 200:
+        data = r.json()
+        if isinstance(data, dict) and data.get("content"):
+            try:
+                return base64.b64decode(data["content"]).decode("utf-8", errors="ignore")
+            except Exception:
+                pass
+    raw = f"https://raw.githubusercontent.com/{owner}/{repo}/{ref}/{path}"
+    r = requests.get(raw, timeout=30)
+    if r.status_code == 200:
+        return r.text
+    return None
+
+
+def list_pubspec_paths(owner: str, repo: str, ref: str) -> list:
+    """Return all pubspec.yaml paths in repo at ref (handles monorepos)."""
+    url = f"{GITHUB_API}/repos/{owner}/{repo}/git/trees/{ref}?recursive=1"
+    r = requests.get(url, headers=get_auth_header(), timeout=30)
+    if r.status_code != 200:
+        return []
+    data = r.json() or {}
+    tree = data.get("tree", [])
+    paths = [
+        entry.get("path")
+        for entry in tree
+        if isinstance(entry, dict)
+        and entry.get("type") == "blob"
+        and str(entry.get("path", "")).endswith("pubspec.yaml")
+    ]
+    return sorted(paths)
+
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--repos_file", default="dart_repos_clean.txt")
+    p.add_argument(
+        "--dataset_path",
+        required=True,
+        help="Path to dataset JSONL (per-PR instances)",
+    )
     p.add_argument(
         "--out_file",
         default="swebench/harness/constants/dart.py",
         help="Path to write the dart constants file",
-    )
-    p.add_argument(
-        "--pubdev_rankings",
-        default="pubdev_rankings.jsonl",
-        help="JSONL mapping with name/pubdev/github for repo-to-package mapping",
-    )
-    p.add_argument(
-        "--cutoff_date",
-        default=None,
-        help="YYYYMMDD cutoff for package versions (inclusive)",
-    )
-    p.add_argument(
-        "--mode",
-        choices=["pubdev", "github"],
-        default="pubdev",
-        help="pubdev: per-version via pub.dev API; github: default-branch pubspec only",
     )
     p.add_argument(
         "--log_level",
@@ -525,82 +743,51 @@ def main():
     )
     logger = logging.getLogger(LOGGER_NAME)
 
-    cutoff = None
-    if args.cutoff_date:
-        cutoff = dt.datetime.strptime(args.cutoff_date, "%Y%m%d").date()
-        logger.info(f"Using cutoff_date >= {cutoff}")
-
-    repos = []
-    with open(args.repos_file, "r") as f:
+    # Build repo -> [ (pr_number, base_commit, PubspecInfo) ] map from dataset
+    repo_to_prs: dict[str, list[Tuple[str, str, PubspecInfo]]] = {}
+    logger.info(f"Reading dataset from {args.dataset_path}")
+    with open(args.dataset_path, "r") as f:
         for line in f:
-            slug = line.strip()
-            if not slug or "/" not in slug:
+            line = line.strip()
+            if not line:
                 continue
-            repos.append(slug)
-
-    repo_to_pkg = load_repo_to_package_map(args.pubdev_rankings)
-    logger.info(f"Loaded repo→package mappings: {len(repo_to_pkg)}")
-
-    if args.mode == "pubdev":
-        repo_to_versions: dict[str, list[Tuple[str, PubspecInfo]]] = {}
-        logger.info(f"Processing {len(repos)} repos in pubdev mode")
-        for slug in repos:
-            pkg = repo_to_pkg.get(slug)
-            if not pkg:
-                logger.warning(f"No pub.dev package mapping found for {slug}; skipping")
+            try:
+                obj = json.loads(line)
+            except Exception:
                 continue
-            logger.info(f"{slug}: fetching versions for package '{pkg}'")
-            vers = pubdev_list_versions(pkg)
-            logger.info(f"{slug}: found {len(vers)} versions (pre-filter)")
-            versions_list: list[Tuple[str, PubspecInfo]] = []
-            for v in vers:
-                if not cutoff_check(v.get("published"), cutoff):
-                    continue
-                pubspec = v.get("pubspec")
-                if not pubspec:
-                    # Fallback to per-version endpoint
-                    ver = v.get("version")
-                    if not ver:
-                        continue
-                    url = f"https://pub.dev/api/packages/{pkg}/versions/{ver}"
-                    r = requests.get(url, timeout=30)
-                    if r.status_code != 200:
-                        continue
-                    pubspec = r.json().get("pubspec")
-                if not pubspec:
-                    continue
-                info = parse_pubspec_json(pubspec)
-                ver_str = v.get("version") or "unknown"
-                versions_list.append((ver_str, info))
-                logger.debug(
-                    json.dumps(
-                        {
-                            "repo": slug,
-                            "package": pkg,
-                            "version": ver_str,
-                            "published": v.get("published"),
-                            "dart_constraint": info.dart_constraint,
-                            "flutter_constraint": info.flutter_constraint,
-                            "is_flutter": info.is_flutter,
-                        }
-                    )
-                )
-            if versions_list:
-                logger.info(f"{slug}: {len(versions_list)} versions after cutoff")
-                repo_to_versions[slug] = versions_list
+            repo = obj.get("repo")
+            pr = obj.get("pull_number")
+            base_commit = obj.get("base_commit")
+            if not repo or not pr or not base_commit:
+                continue
+            owner, name = repo.split("/", 1)
+            # Try pubspec at repo root
+            content = fetch_pubspec_at_ref(owner, name, base_commit)
+            if not content:
+                # Try to locate pubspec.yaml somewhere in repo (monorepo/workspace)
+                path = find_pubspec_path(owner, name, base_commit)
+                if path:
+                    content = fetch_pubspec_at_path(owner, name, base_commit, path)
+            if not content:
+                # Last resort: main/master at root
+                content = fetch_pubspec(owner, name, "main") or fetch_pubspec(owner, name, "master")
+            if not content:
+                logger.warning(f"No pubspec for {repo}@{base_commit} (PR {pr})")
+                continue
+            info = parse_pubspec(content)
+            repo_to_prs.setdefault(repo, []).append((str(pr), base_commit, info))
 
-        header = (
-            "# Minimal Dart/Flutter specs scaffolding.\n\n"
-            "# NOTE: This file is autogenerated. Edits may be overwritten.\n"
-            "# docker_specs can override ubuntu_version, dart_sdk_version, flutter_version, run_args.\n\n"
-        )
-        body = generate_constants_per_version(repo_to_versions)
-        logger.info(f"Writing constants for {len(repo_to_versions)} repos → {args.out_file}")
-        with open(args.out_file, "w") as f:
-            f.write(header)
-            f.write(body)
-        logger.info(f"Wrote {args.out_file} with {len(repo_to_versions)} repos (per-version)")
-        return
+    header = (
+        "# Dart/Flutter specs keyed by PR numbers.\n\n"
+        "# NOTE: Autogenerated from dataset; do not edit by hand.\n\n"
+    )
+    body = generate_constants_per_pr(repo_to_prs)
+    logger.info(f"Writing PR-keyed constants for {len(repo_to_prs)} repos → {args.out_file}")
+    with open(args.out_file, "w") as f:
+        f.write(header)
+        f.write(body)
+    logger.info(f"Wrote {args.out_file} with {len(repo_to_prs)} repos (per-PR)")
+    return
 
     # github mode (single pubspec on default branch)
     results: list[Tuple[str, PubspecInfo]] = []
