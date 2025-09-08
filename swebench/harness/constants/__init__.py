@@ -10,6 +10,7 @@ from swebench.harness.constants.php import *
 from swebench.harness.constants.python import *
 from swebench.harness.constants.ruby import *
 from swebench.harness.constants.rust import *
+from swebench.harness.constants.dart import *
 
 
 # Constants - Evaluation Log Directories
@@ -125,6 +126,9 @@ DEFAULT_DOCKER_SPECS = {
     "pnpm_version": "9.5.0",
     "python_version": "3.9",
     "ubuntu_version": "22.04",
+    # Defaults for Dart/Flutter; can be overridden per-repo in docker_specs
+    "dart_sdk_version": "3.5.1",
+    "flutter_version": "3.22.2",
 }
 FAIL_ONLY_REPOS = {
     "chartjs/Chart.js",
@@ -142,6 +146,7 @@ MAP_REPO_VERSION_TO_SPECS = {
     **MAP_REPO_VERSION_TO_SPECS_PY,
     **MAP_REPO_VERSION_TO_SPECS_RUBY,
     **MAP_REPO_VERSION_TO_SPECS_RUST,
+    **MAP_REPO_VERSION_TO_SPECS_DART,
 }
 
 MAP_REPO_TO_INSTALL = {
@@ -153,6 +158,7 @@ MAP_REPO_TO_INSTALL = {
     **MAP_REPO_TO_INSTALL_PY,
     **MAP_REPO_TO_INSTALL_RUBY,
     **MAP_REPO_TO_INSTALL_RUST,
+    **MAP_REPO_TO_INSTALL_DART,
 }
 
 MAP_REPO_TO_EXT = {
@@ -164,6 +170,7 @@ MAP_REPO_TO_EXT = {
     **{k: "py" for k in MAP_REPO_VERSION_TO_SPECS_PY.keys()},
     **{k: "rb" for k in MAP_REPO_VERSION_TO_SPECS_RUBY.keys()},
     **{k: "rs" for k in MAP_REPO_VERSION_TO_SPECS_RUST.keys()},
+    **{k: "dart" for k in MAP_REPO_VERSION_TO_SPECS_DART.keys()},
 }
 
 LATEST = "latest"
