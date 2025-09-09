@@ -10,7 +10,7 @@ MAP_REPO_VERSION_TO_SPECS_DART = {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.5.0",
             },
         },
     },
@@ -19,63 +19,63 @@ MAP_REPO_VERSION_TO_SPECS_DART = {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.8.0",
             },
         },
         "4521": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "2.14.0",
             },
         },
         "4486": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "2.14.0",
             },
         },
         "4469": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "2.14.0",
             },
         },
         "4432": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "2.14.0",
             },
         },
         "4415": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "2.14.0",
             },
         },
         "4400": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "2.14.0",
             },
         },
         "4390": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "2.14.0",
             },
         },
         "4356": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "2.14.0",
             },
         },
     },
@@ -84,40 +84,40 @@ MAP_REPO_VERSION_TO_SPECS_DART = {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.6.0",
-                "flutter_version": "3.27.0",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1043": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.3.1",
-                "flutter_version": "3.19.3",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1040": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.3.1",
-                "flutter_version": "3.19.3",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "887": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.0.6",
-                "flutter_version": "3.10.6",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "725": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "2.19.1",
-                "flutter_version": "3.7.1",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
     },
@@ -126,7 +126,7 @@ MAP_REPO_VERSION_TO_SPECS_DART = {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.8.0",
             },
         },
     },
@@ -135,8 +135,8 @@ MAP_REPO_VERSION_TO_SPECS_DART = {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.7.2",
-                "flutter_version": "3.29.2",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
     },
@@ -145,7 +145,7 @@ MAP_REPO_VERSION_TO_SPECS_DART = {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "2.19.6",
+                "dart_sdk_version": "2.18.0",
             },
         },
     },
@@ -154,8 +154,8 @@ MAP_REPO_VERSION_TO_SPECS_DART = {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.4.3",
-                "flutter_version": "3.22.2",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
     },
@@ -164,48 +164,48 @@ MAP_REPO_VERSION_TO_SPECS_DART = {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.2.5",
-                "flutter_version": "3.16.8",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1361": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.1.5",
-                "flutter_version": "3.13.9",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1339": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.1.2",
-                "flutter_version": "3.13.5",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1320": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.1.0",
-                "flutter_version": "3.13.2",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1265": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.0.3",
-                "flutter_version": "3.10.3",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1264": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.0.2",
-                "flutter_version": "3.10.2",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
     },
@@ -214,98 +214,8 @@ MAP_REPO_VERSION_TO_SPECS_DART = {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.3.3",
-                "flutter_version": "3.19.5",
-            },
-        },
-        "1183": {
-            "install": ["flutter pub get"],
-            "test_cmd": ["flutter test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.1.3",
-                "flutter_version": "3.13.6",
-            },
-        },
-        "1176": {
-            "install": ["flutter pub get"],
-            "test_cmd": ["flutter test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.1.3",
-                "flutter_version": "3.13.6",
-            },
-        },
-        "1151": {
-            "install": ["flutter pub get"],
-            "test_cmd": ["flutter test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.1.1",
-                "flutter_version": "3.13.3",
-            },
-        },
-        "1060": {
-            "install": ["flutter pub get"],
-            "test_cmd": ["flutter test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.0.3",
-                "flutter_version": "3.10.3",
-            },
-        },
-    },
-    "rrousselGit/freezed": {
-        "1228": {
-            "install": ["flutter pub get"],
-            "test_cmd": ["flutter test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.7.2",
-                "flutter_version": "3.29.2",
-            },
-        },
-        "1227": {
-            "install": ["flutter pub get"],
-            "test_cmd": ["flutter test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.7.2",
-                "flutter_version": "3.29.2",
-            },
-        },
-        "1225": {
-            "install": ["flutter pub get"],
-            "test_cmd": ["flutter test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.7.2",
-                "flutter_version": "3.29.2",
-            },
-        },
-        "1175": {
-            "install": ["flutter pub get"],
-            "test_cmd": ["flutter test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.7.0",
-                "flutter_version": "3.29.0",
-            },
-        },
-        "1174": {
-            "install": ["flutter pub get"],
-            "test_cmd": ["flutter test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.7.0",
-                "flutter_version": "3.29.0",
-            },
-        },
-        "1061": {
-            "install": ["flutter pub get"],
-            "test_cmd": ["flutter test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.3.3",
-                "flutter_version": "3.19.5",
-            },
-        },
-        "985": {
-            "install": ["flutter pub get"],
-            "test_cmd": ["flutter test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.1.2",
-                "flutter_version": "3.13.5",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
     },
@@ -314,16 +224,16 @@ MAP_REPO_VERSION_TO_SPECS_DART = {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.6.1",
-                "flutter_version": "3.27.3",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1577": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.0",
-                "flutter_version": "3.24.0",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
     },
@@ -332,141 +242,49 @@ MAP_REPO_VERSION_TO_SPECS_DART = {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.3.0",
             },
         },
         "3466": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.3.0",
             },
         },
         "3464": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.3.0",
             },
         },
         "3456": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.3.0",
             },
         },
         "3404": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.3.0",
             },
         },
         "3358": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.3.0",
             },
         },
         "3254": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
-            },
-        },
-    },
-    "rrousselGit/flutter_hooks": {
-        "475": {
-            "install": ["flutter pub get"],
-            "test_cmd": ["flutter test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.8.1",
-                "flutter_version": "3.32.4",
-            },
-        },
-        "450": {
-            "install": ["flutter pub get"],
-            "test_cmd": ["flutter test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.5.4",
-                "flutter_version": "3.24.5",
-            },
-        },
-        "438": {
-            "install": ["flutter pub get"],
-            "test_cmd": ["flutter test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.4.4",
-                "flutter_version": "3.22.3",
-            },
-        },
-        "437": {
-            "install": ["flutter pub get"],
-            "test_cmd": ["flutter test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.4.4",
-                "flutter_version": "3.22.3",
-            },
-        },
-        "436": {
-            "install": ["flutter pub get"],
-            "test_cmd": ["flutter test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.4.4",
-                "flutter_version": "3.22.3",
-            },
-        },
-        "412": {
-            "install": ["flutter pub get"],
-            "test_cmd": ["flutter test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.2.4",
-                "flutter_version": "3.16.7",
-            },
-        },
-        "386": {
-            "install": ["flutter pub get"],
-            "test_cmd": ["flutter test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.1.3",
-                "flutter_version": "3.13.6",
-            },
-        },
-        "385": {
-            "install": ["flutter pub get"],
-            "test_cmd": ["flutter test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.1.3",
-                "flutter_version": "3.13.6",
-            },
-        },
-        "361": {
-            "install": ["flutter pub get"],
-            "test_cmd": ["flutter test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.0.5",
-                "flutter_version": "3.10.5",
-            },
-        },
-        "317": {
-            "install": ["flutter pub get"],
-            "test_cmd": ["flutter test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "2.17.6",
-                "flutter_version": "3.0.5",
-            },
-        },
-    },
-    "pichillilorenzo/flutter_inappwebview": {
-        "2058": {
-            "install": ["flutter pub get"],
-            "test_cmd": ["flutter test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.3.1",
-                "flutter_version": "3.19.3",
+                "dart_sdk_version": "3.3.0",
             },
         },
     },
@@ -475,91 +293,91 @@ MAP_REPO_VERSION_TO_SPECS_DART = {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.6.0",
             },
         },
         "4238": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.6.0",
             },
         },
         "4236": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.6.0",
             },
         },
         "4235": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.6.0",
             },
         },
         "4229": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.6.0",
             },
         },
         "4226": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.6.0",
             },
         },
         "4196": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.6.0",
             },
         },
         "4151": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.6.0",
             },
         },
         "4135": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.6.0",
             },
         },
         "4132": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.6.0",
             },
         },
         "4105": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.6.0",
             },
         },
         "4084": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.6.0",
             },
         },
         "4068": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.6.0",
             },
         },
     },
@@ -568,105 +386,105 @@ MAP_REPO_VERSION_TO_SPECS_DART = {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.6.0",
             },
         },
         "1905": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.0.0",
             },
         },
         "1803": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.0.0",
             },
         },
         "1790": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.0.0",
             },
         },
         "1763": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.0.0",
             },
         },
         "1724": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.0.0",
             },
         },
         "1720": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.0.0",
             },
         },
         "1705": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.0.0",
             },
         },
         "1691": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.0.0",
             },
         },
         "1679": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.0.0",
             },
         },
         "1664": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.0.0",
             },
         },
         "1658": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.0.0",
             },
         },
         "1625": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.0.0",
             },
         },
         "1613": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.0.0",
             },
         },
         "1601": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.0.0",
             },
         },
     },
@@ -675,21 +493,21 @@ MAP_REPO_VERSION_TO_SPECS_DART = {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.0.0",
             },
         },
         "2562": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.0.0",
             },
         },
         "2511": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.0.0",
             },
         },
     },
@@ -698,34 +516,8 @@ MAP_REPO_VERSION_TO_SPECS_DART = {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.4",
-                "flutter_version": "3.24.5",
-            },
-        },
-    },
-    "ryanheise/just_audio": {
-        "1488": {
-            "install": ["flutter pub get"],
-            "test_cmd": ["flutter test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.8.1",
-                "flutter_version": "3.32.1",
-            },
-        },
-        "1472": {
-            "install": ["flutter pub get"],
-            "test_cmd": ["flutter test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.7.2",
-                "flutter_version": "3.29.3",
-            },
-        },
-        "1423": {
-            "install": ["flutter pub get"],
-            "test_cmd": ["flutter test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.7.2",
-                "flutter_version": "3.29.2",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
     },
@@ -734,14 +526,14 @@ MAP_REPO_VERSION_TO_SPECS_DART = {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "2.12.0",
             },
         },
         "747": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "2.12.0",
             },
         },
     },
@@ -750,7 +542,7 @@ MAP_REPO_VERSION_TO_SPECS_DART = {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "2.19.6",
+                "dart_sdk_version": "2.17.0",
             },
         },
     },
@@ -759,32 +551,32 @@ MAP_REPO_VERSION_TO_SPECS_DART = {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.8.0",
-                "flutter_version": "3.32.0",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "730": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.4",
-                "flutter_version": "3.24.5",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "690": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.4.3",
-                "flutter_version": "3.22.2",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "668": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.3.4",
-                "flutter_version": "3.19.6",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
     },
@@ -793,26 +585,8 @@ MAP_REPO_VERSION_TO_SPECS_DART = {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "2.19.0",
-                "flutter_version": "3.7.0",
-            },
-        },
-    },
-    "isar/isar": {
-        "1567": {
-            "install": ["flutter pub get"],
-            "test_cmd": ["flutter test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.3.0",
-                "flutter_version": "3.19.1",
-            },
-        },
-        "1565": {
-            "install": ["flutter pub get"],
-            "test_cmd": ["flutter test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.3.0",
-                "flutter_version": "3.19.1",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
     },
@@ -821,8 +595,8 @@ MAP_REPO_VERSION_TO_SPECS_DART = {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.0",
-                "flutter_version": "3.24.0",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
     },
@@ -831,68 +605,24 @@ MAP_REPO_VERSION_TO_SPECS_DART = {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.4.0",
-                "flutter_version": "3.22.0",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "300": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.1.1",
-                "flutter_version": "3.13.3",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "271": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "2.19.5",
-                "flutter_version": "3.7.8",
-            },
-        },
-    },
-    "dart-lang/i18n": {
-        "880": {
-            "install": ["dart pub get"],
-            "test_cmd": ["dart test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.5.1",
-            },
-        },
-        "802": {
-            "install": ["dart pub get"],
-            "test_cmd": ["dart test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.5.1",
-            },
-        },
-        "794": {
-            "install": ["dart pub get"],
-            "test_cmd": ["dart test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.5.1",
-            },
-        },
-        "747": {
-            "install": ["dart pub get"],
-            "test_cmd": ["dart test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.5.1",
-            },
-        },
-        "703": {
-            "install": ["dart pub get"],
-            "test_cmd": ["dart test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "2.19.6",
-            },
-        },
-        "698": {
-            "install": ["dart pub get"],
-            "test_cmd": ["dart test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
     },
@@ -901,154 +631,154 @@ MAP_REPO_VERSION_TO_SPECS_DART = {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "2.18.7",
+                "dart_sdk_version": "2.18.0",
             },
         },
         "2274": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "2.18.7",
+                "dart_sdk_version": "2.18.0",
             },
         },
         "2257": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "2.18.7",
+                "dart_sdk_version": "2.18.0",
             },
         },
         "2252": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "2.18.7",
+                "dart_sdk_version": "2.18.0",
             },
         },
         "2247": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "2.18.7",
+                "dart_sdk_version": "2.18.0",
             },
         },
         "2239": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "2.18.7",
+                "dart_sdk_version": "2.18.0",
             },
         },
         "2237": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "2.18.7",
+                "dart_sdk_version": "2.18.0",
             },
         },
         "2205": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "2.18.7",
+                "dart_sdk_version": "2.18.0",
             },
         },
         "2185": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "2.15.0",
             },
         },
         "2173": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "2.15.0",
             },
         },
         "2139": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "2.15.0",
             },
         },
         "2117": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "2.15.0",
             },
         },
         "2094": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "2.15.0",
             },
         },
         "2068": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "2.15.0",
             },
         },
         "2054": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "2.15.0",
             },
         },
         "2044": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "2.15.0",
             },
         },
         "2036": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "2.15.0",
             },
         },
         "2029": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "2.15.0",
             },
         },
         "2008": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "2.15.0",
             },
         },
         "1975": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "2.16.0",
             },
         },
         "1955": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "2.16.0",
             },
         },
         "1951": {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "2.19.6",
+                "dart_sdk_version": "2.18.0",
             },
         },
     },
@@ -1057,7 +787,7 @@ MAP_REPO_VERSION_TO_SPECS_DART = {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.2.0",
             },
         },
     },
@@ -1066,90 +796,72 @@ MAP_REPO_VERSION_TO_SPECS_DART = {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.9.0",
-                "flutter_version": "3.35.2",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1959": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.8.1",
-                "flutter_version": "3.32.7",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1893": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.7.2",
-                "flutter_version": "3.29.2",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1864": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.7.0",
-                "flutter_version": "3.29.0",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1842": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.6.0",
-                "flutter_version": "3.27.1",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1827": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.6.0",
-                "flutter_version": "3.27.1",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1805": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.6.0",
-                "flutter_version": "3.27.0",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1760": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.3",
-                "flutter_version": "3.24.3",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1692": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.4.3",
-                "flutter_version": "3.22.2",
-            },
-        },
-    },
-    "dart-lang/http": {
-        "1773": {
-            "install": ["dart pub get"],
-            "test_cmd": ["dart test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.5.1",
-            },
-        },
-    },
-    "flutter/packages": {
-        "9944": {
-            "install": ["dart pub get"],
-            "test_cmd": ["dart test -r json"],
-            "docker_specs": {
-                "dart_sdk_version": "3.5.1",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
     },
@@ -1158,8 +870,8 @@ MAP_REPO_VERSION_TO_SPECS_DART = {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.6.2",
-                "flutter_version": "3.27.4",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
     },
@@ -1168,160 +880,160 @@ MAP_REPO_VERSION_TO_SPECS_DART = {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.7.2",
-                "flutter_version": "3.29.3",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1486": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.7.2",
-                "flutter_version": "3.29.3",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1468": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.6.1",
-                "flutter_version": "3.27.2",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1465": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.6.1",
-                "flutter_version": "3.27.2",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1464": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.6.1",
-                "flutter_version": "3.27.2",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1460": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.6.0",
-                "flutter_version": "3.27.1",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1453": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.6.0",
-                "flutter_version": "3.27.1",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1451": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.6.0",
-                "flutter_version": "3.27.1",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1423": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.5.1",
-                "flutter_version": "3.24.1",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1346": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.2.3",
-                "flutter_version": "3.16.5",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1344": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.2.3",
-                "flutter_version": "3.16.5",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1342": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.2.3",
-                "flutter_version": "3.16.5",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1272": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.0.6",
-                "flutter_version": "3.10.6",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1267": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.0.5",
-                "flutter_version": "3.10.5",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1234": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "2.19.6",
-                "flutter_version": "3.7.12",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1232": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "2.19.6",
-                "flutter_version": "3.7.12",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1228": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "2.19.6",
-                "flutter_version": "3.7.12",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1226": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "2.19.6",
-                "flutter_version": "3.7.12",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1225": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "2.19.6",
-                "flutter_version": "3.7.12",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
         "1223": {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "2.19.6",
-                "flutter_version": "3.7.12",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
     },
@@ -1330,7 +1042,7 @@ MAP_REPO_VERSION_TO_SPECS_DART = {
             "install": ["dart pub get"],
             "test_cmd": ["dart test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "2.17.6",
+                "dart_sdk_version": "2.17.0",
             },
         },
     },
@@ -1339,8 +1051,8 @@ MAP_REPO_VERSION_TO_SPECS_DART = {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.0.3",
-                "flutter_version": "3.10.4",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
     },
@@ -1349,8 +1061,8 @@ MAP_REPO_VERSION_TO_SPECS_DART = {
             "install": ["flutter pub get"],
             "test_cmd": ["flutter test -r json"],
             "docker_specs": {
-                "dart_sdk_version": "3.6.0",
-                "flutter_version": "3.27.0",
+                "dart_sdk_version": "3.9.2",
+                "flutter_version": "3.35.3",
             },
         },
     },

@@ -75,8 +75,6 @@ def get_dockerfile_base(platform, arch, language, **kwargs):
         conda_arch = "aarch64"
     else:
         conda_arch = arch
-    # For languages that need CPU arch tokens (e.g., Dart SDK), provide a normalized dart_arch
-    dart_arch = "x64" if arch in ["x86_64", "amd64"] else ("arm64" if arch == "arm64" else arch)
 
     # Special handling for some js repos that require a different base image.
     # If other languages also start using variants, this logic should be moved
@@ -86,7 +84,7 @@ def get_dockerfile_base(platform, arch, language, **kwargs):
         return _DOCKERFILE_BASE_JS_2.format(platform=platform, **kwargs)
 
     return _DOCKERFILE_BASE[language].format(
-        platform=platform, conda_arch=conda_arch, arch=arch, dart_arch=dart_arch, **kwargs
+        platform=platform, conda_arch=conda_arch, arch=arch, **kwargs
     )
 
 

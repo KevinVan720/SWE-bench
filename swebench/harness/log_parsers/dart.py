@@ -45,9 +45,13 @@ def parse_dart_or_flutter_json(log_content: str, test_spec: TestSpec) -> dict[st
             suite = obj.get("suite") or {}
             suite_id = suite.get("id")
             path = suite.get("path") or suite.get("url") or ""
+            # Normalize absolute file URLs to repo-relative paths if present
+            if isinstance(path, str) and path.startswith("file:///testbed/"):
+                path = path.replace("file:///testbed/", "")
             if isinstance(suite_id, int) and isinstance(path, str):
                 suite_to_path[suite_id] = path
-        elif typ == "test":
+        elif typ in ("test", "testStart"):
+            # Dart JSON reporter emits "testStart" for test metadata; support both
             test = obj.get("test") or {}
             test_id = test.get("id")
             name = test.get("name") or ""

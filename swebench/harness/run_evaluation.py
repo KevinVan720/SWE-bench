@@ -52,6 +52,7 @@ from swebench.harness.modal_eval import (
     validate_modal_credentials,
 )
 from swebench.harness.test_spec.test_spec import make_test_spec, TestSpec
+from swebench.harness.log_parsers import MAP_REPO_TO_PARSER
 from swebench.harness.utils import (
     EvaluationError,
     load_swebench_dataset,
@@ -155,6 +156,33 @@ def run_instance(
         container.start()
         logger.info(f"Container for {instance_id} started: {container.id}")
 
+        # Prepare eval script and run a baseline test pass BEFORE applying model patch.
+        # This captures behavior with only test changes applied.
+        eval_file = Path(log_dir / "eval.sh")
+        eval_file.write_text(test_spec.eval_script)
+        logger.info(
+            f"Eval script for {instance_id} written to {eval_file}; copying to container..."
+        )
+        copy_to_container(container, eval_file, PurePosixPath("/eval.sh"))
+
+        baseline_output_path = log_dir / ("baseline_" + LOG_TEST_OUTPUT)
+        baseline_test_output, timed_out_baseline, baseline_runtime = exec_run_with_timeout(
+            container, "/bin/bash /eval.sh", timeout
+        )
+        logger.info(f"Baseline test runtime: {baseline_runtime:_.2f} seconds")
+        with open(baseline_output_path, "w") as f:
+            f.write(baseline_test_output)
+            logger.info(
+                f"Baseline test output for {instance_id} written to {baseline_output_path}"
+            )
+            if timed_out_baseline:
+                f.write(f"\n\nTimeout error: {timeout} seconds exceeded (baseline).")
+                raise EvaluationError(
+                    instance_id,
+                    f"Baseline test timed out after {timeout} seconds.",
+                    logger,
+                )
+
         # Copy model prediction as patch file to container
         patch_file = Path(log_dir / "patch.diff")
         patch_file.write_text(pred[KEY_PREDICTION] or "")
@@ -195,13 +223,6 @@ def run_instance(
         )
         logger.info(f"Git diff before:\n{git_diff_output_before}")
 
-        eval_file = Path(log_dir / "eval.sh")
-        eval_file.write_text(test_spec.eval_script)
-        logger.info(
-            f"Eval script for {instance_id} written to {eval_file}; copying to container..."
-        )
-        copy_to_container(container, eval_file, PurePosixPath("/eval.sh"))
-
         # Run eval script, write output to logs
         test_output, timed_out, total_runtime = exec_run_with_timeout(
             container, "/bin/bash /eval.sh", timeout
@@ -232,6 +253,10 @@ def run_instance(
         logger.info(f"Git diff after:\n{git_diff_output_after}")
         if git_diff_output_after != git_diff_output_before:
             logger.info("Git diff changed after running eval script")
+
+        # Optionally, frameworks can compute dynamic fields by diffing baseline and post-patch
+        # logs via language-specific parsers in MAP_REPO_TO_PARSER. We keep this language-agnostic
+        # core by not enforcing any specific logic here.
 
         # Get report from test output
         logger.info(f"Grading answer for {instance_id}...")

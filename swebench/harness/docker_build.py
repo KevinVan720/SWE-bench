@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import docker
+import subprocess
 import docker.errors
 import logging
 import sys
@@ -115,7 +116,8 @@ def build_image(
                     f"Setup script {setup_script_name} may not be used in Dockerfile"
                 )
 
-        # Write the dockerfile to the build directory
+        # Potentially rewrite FROM to use local image IDs for internal images to avoid remote pulls
+        # Write the dockerfile to the build directory (use as-is; rely on local tags)
         dockerfile_path = build_dir / "Dockerfile"
         with open(dockerfile_path, "w") as f:
             f.write(dockerfile)
@@ -124,32 +126,64 @@ def build_image(
         logger.info(
             f"Building docker image {image_name} in {build_dir} with platform {platform}"
         )
-        response = client.api.build(
-            path=str(build_dir),
-            tag=image_name,
-            rm=True,
-            forcerm=True,
-            decode=True,
-            platform=platform,
-            nocache=nocache,
-        )
+        # Prefer buildx for cross-arch builds so the produced image advertises the correct platform
+        if platform and "amd64" in platform:
+            logger.info(
+                f"Using docker buildx for cross-arch build (platform={platform})"
+            )
+            cmd = [
+                "docker",
+                "buildx",
+                "build",
+                "--platform",
+                platform,
+                "--load",
+                "-t",
+                image_name,
+            ]
+            if nocache:
+                cmd.append("--no-cache")
+            cmd.append(str(build_dir))
+            logger.info(f"Running: {' '.join(cmd)}")
+            proc = subprocess.run(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+            )
+            logger.info(proc.stdout)
+            if proc.returncode != 0:
+                raise docker.errors.BuildError("buildx failed", proc.stdout)
+            buildlog = proc.stdout
+        else:
+            # Use Dockerfile's explicit platform directive and avoid remote pulls
+            response = client.api.build(
+                path=str(build_dir),
+                tag=image_name,
+                rm=True,
+                forcerm=True,
+                decode=True,
+                pull=False,
+                platform=platform,
+                nocache=nocache,
+            )
 
-        # Log the build process continuously
-        buildlog = ""
-        for chunk in response:
-            if "stream" in chunk:
-                # Remove ANSI escape sequences from the log
-                chunk_stream = ansi_escape(chunk["stream"])
-                logger.info(chunk_stream.strip())
-                buildlog += chunk_stream
-            elif "errorDetail" in chunk:
-                # Decode error message, raise BuildError
-                logger.error(
-                    f"Error: {ansi_escape(chunk['errorDetail']['message'])}"
-                )
-                raise docker.errors.BuildError(
-                    chunk["errorDetail"]["message"], buildlog
-                )
+            # Log the build process continuously
+            buildlog = ""
+            for chunk in response:
+                if "stream" in chunk:
+                    # Remove ANSI escape sequences from the log
+                    chunk_stream = ansi_escape(chunk["stream"])
+                    logger.info(chunk_stream.strip())
+                    buildlog += chunk_stream
+                elif "errorDetail" in chunk:
+                    # Decode error message, raise BuildError
+                    logger.error(
+                        f"Error: {ansi_escape(chunk['errorDetail']['message'])}"
+                    )
+                    raise docker.errors.BuildError(
+                        chunk["errorDetail"]["message"], buildlog
+                    )
         logger.info("Image built successfully!")
     except docker.errors.BuildError as e:
         logger.error(f"docker.errors.BuildError during {image_name}: {e}")
@@ -242,10 +276,11 @@ def get_env_configs_to_build(
         except docker.errors.ImageNotFound:
             pass
         if not image_exists:
-            # Add the environment image to the list of images to build
+            # Use the environment Dockerfile as provided by the language backend
+            env_dockerfile_src = test_spec.env_dockerfile
             image_scripts[test_spec.env_image_key] = {
                 "setup_script": test_spec.setup_env_script,
-                "dockerfile": test_spec.env_dockerfile,
+                "dockerfile": env_dockerfile_src,
                 "platform": test_spec.platform,
             }
     return image_scripts
@@ -386,17 +421,52 @@ def build_instance_image(
     # Get the image names and dockerfile for the instance image
     image_name = test_spec.instance_image_key
     env_image_name = test_spec.env_image_key
+    # Revert to standard instance Dockerfile that FROMs the env image
     dockerfile = test_spec.instance_dockerfile
 
     # Check that the env. image the instance image is based on exists
     try:
         env_image = client.images.get(env_image_name)
     except docker.errors.ImageNotFound as e:
-        raise BuildImageError(
-            test_spec.instance_id,
-            f"Environment image {env_image_name} not found for {test_spec.instance_id}",
-            logger,
-        ) from e
+        # Long-term fix: build the missing env image on-demand for this spec
+        try:
+            if logger is None:
+                # create a temp logger if not present
+                build_dir = ENV_IMAGE_BUILD_DIR / env_image_name.replace(":", "__")
+                logger = setup_logger(test_spec.instance_id, build_dir / "prepare_env_image.log")
+            logger.info(
+                f"Environment image {env_image_name} missing for {test_spec.instance_id}.\n"
+                f"Attempting to build environment image on-demand..."
+            )
+
+            # Ensure base image exists, then build only this env image
+            # Reuse existing builders to avoid duplication
+            build_base_images(client, [test_spec], force_rebuild=False)
+            configs = {
+                env_image_name: {
+                    "setup_env.sh": test_spec.setup_env_script,
+                    "dockerfile": test_spec.env_dockerfile,
+                    "platform": test_spec.platform,
+                }
+            }
+            # Build the env image with standard build_image
+            build_image(
+                image_name=env_image_name,
+                setup_scripts={"setup_env.sh": configs[env_image_name]["setup_env.sh"]},
+                dockerfile=configs[env_image_name]["dockerfile"],
+                platform=configs[env_image_name]["platform"],
+                client=client,
+                build_dir=ENV_IMAGE_BUILD_DIR / env_image_name.replace(":", "__"),
+                nocache=nocache,
+            )
+            # Retry fetch
+            env_image = client.images.get(env_image_name)
+        except Exception as build_exc:
+            raise BuildImageError(
+                test_spec.instance_id,
+                f"Environment image {env_image_name} not found and failed to build for {test_spec.instance_id}: {build_exc}",
+                logger,
+            ) from build_exc
     logger.info(
         f"Environment image {env_image_name} found for {test_spec.instance_id}\n"
         f"Building instance image {image_name} for {test_spec.instance_id}"
@@ -412,16 +482,19 @@ def build_instance_image(
 
     # Build the instance image
     if not image_exists:
+        # Force no-cache for Dart to avoid stale layers (ensures correct Dart SDK and PATH precedence)
+        force_nocache = nocache or (getattr(test_spec, "language", None) == "dart")
         build_image(
             image_name=image_name,
             setup_scripts={
+                "setup_env.sh": test_spec.setup_env_script,
                 "setup_repo.sh": test_spec.install_repo_script,
             },
             dockerfile=dockerfile,
             platform=test_spec.platform,
             client=client,
             build_dir=build_dir,
-            nocache=nocache,
+            nocache=force_nocache,
         )
     else:
         logger.info(f"Image {image_name} already exists, skipping build.")
