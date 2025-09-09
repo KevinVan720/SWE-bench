@@ -362,6 +362,84 @@ def select_flutter_by_pr_date(owner: str, name: str, pr_number: str) -> Tuple[st
     return chosen["version"], chosen["dart"]
 
 
+def select_flutter_by_date_and_constraints(
+    owner: str,
+    name: str,
+    base_commit: str,
+    pr_number: str,
+    flutter_constraint: Optional[str],
+    dart_constraint: Optional[str],
+) -> Tuple[str, str]:
+    releases = load_flutter_releases()
+    if not releases:
+        # Fall back to simple mapping when release metadata not available
+        fv, dv = select_flutter_by_pr_date(owner, name, pr_number)
+        return fv, dv
+
+    # Filter by PR creation date if available
+    created_at = get_pr_created_at(owner, name, pr_number)
+    if created_at is not None:
+        releases = [
+            r
+            for r in releases
+            if r.get("release_date")
+            and dt.datetime.fromisoformat(r["release_date"].replace("Z", "+00:00"))
+            <= created_at
+        ] or releases
+
+    # Build Flutter->Dart map from filtered releases
+    flutter_to_dart = {r["version"]: r["dart"] for r in releases}
+
+    # Compute max Dart lower bound across all pubspecs at base_commit
+    dart_lowers: list[str] = []
+    for path in list_pubspec_paths(owner, name, base_commit):
+        content = fetch_pubspec_at_path(owner, name, base_commit, path)
+        if not content:
+            continue
+        info = parse_pubspec(content)
+        lb = _constraint_lower_bound(info.dart_constraint)
+        if lb:
+            dart_lowers.append(lb)
+    lb_top = _constraint_lower_bound(dart_constraint)
+    if lb_top:
+        dart_lowers.append(lb_top)
+    max_dart = None
+    if dart_lowers:
+        max_dart = sorted(dart_lowers, key=_parse_semver_tuple)[-1]
+
+    # Minimum flutter from flutter constraint lower bound
+    min_flutter = _constraint_lower_bound(flutter_constraint)
+
+    # Convert max_dart to minimum flutter requiring at least that dart
+    req_flutter_from_dart = None
+    if max_dart:
+        for r in sorted(releases, key=lambda x: _parse_semver_tuple(x["version"])):
+            if _parse_semver_tuple(r["dart"]) >= _parse_semver_tuple(max_dart):
+                req_flutter_from_dart = r["version"]
+                break
+
+    # Final minimum flutter: max(min_flutter, req_flutter_from_dart)
+    targets = [v for v in [min_flutter, req_flutter_from_dart] if v]
+    min_required_flutter = None
+    if targets:
+        min_required_flutter = sorted(targets, key=_parse_semver_tuple)[-1]
+
+    chosen = None
+    if min_required_flutter:
+        for r in sorted(releases, key=lambda x: _parse_semver_tuple(x["version"])):
+            if _parse_semver_tuple(r["version"]) >= _parse_semver_tuple(min_required_flutter):
+                chosen = r["version"]
+                break
+    if not chosen and releases:
+        # fallback to latest by date bound
+        chosen = sorted(releases, key=lambda x: _parse_semver_tuple(x["version"]))[-1]["version"]
+    dart = flutter_to_dart.get(chosen) if chosen else None
+    if not chosen or not dart:
+        # final fallback to pick by PR date only
+        return select_flutter_by_pr_date(owner, name, pr_number)
+    return chosen, dart
+
+
 
 def generate_constants(entries: list[Tuple[str, PubspecInfo]]) -> str:
     lines = []
@@ -511,7 +589,9 @@ def generate_constants_per_pr(repo_to_prs: dict[str, list[Tuple[str, str, Pubspe
             try:
                 if info.is_flutter:
                     owner, name = repo.split("/", 1)
-                    flutter_ver, dart_ver = select_flutter_by_pr_date(owner, name, key)
+                    flutter_ver, dart_ver = select_flutter_by_date_and_constraints(
+                        owner, name, base_commit, key, info.flutter_constraint, info.dart_constraint
+                    )
                 else:
                     # For Dart-only workspaces, compute max Dart lower bound across all packages at base commit
                     owner, name = repo.split("/", 1)
