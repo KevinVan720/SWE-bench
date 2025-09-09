@@ -38,12 +38,14 @@ RUN curl -fsSL https://storage.googleapis.com/flutter_infra_release/releases/sta
   tar -xJf /tmp/flutter.tar.xz -C /opt && \
   rm -f /tmp/flutter.tar.xz
 ENV PATH="/opt/flutter/bin:/opt/flutter/bin/cache/dart-sdk/bin:/usr/lib/dart/bin:${{PATH}}"
+ENV FLUTTER_SUPPRESS_ANALYTICS=1
+ENV CI=true
 
 # Allow git operations inside Flutter SDK directory (avoid "dubious ownership")
 RUN git config --global --add safe.directory /opt/flutter
 
-# Precache flutter (no analytics) to avoid first-run cost (non-fatal)
-RUN flutter config --no-analytics && (flutter precache --no-android-sdk || true) && flutter --version
+# Precache flutter (no analytics) to avoid first-run cost (best-effort, non-fatal)
+RUN (flutter config --no-analytics || true) && (flutter precache --no-android-sdk || true) && (flutter --version || true)
 
 RUN useradd -m -s /bin/bash nonroot
 """
