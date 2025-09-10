@@ -760,20 +760,47 @@ def main():
             if not repo or not pr or not base_commit:
                 continue
             owner, name = repo.split("/", 1)
-            # Try pubspec at repo root
-            content = fetch_pubspec_at_ref(owner, name, base_commit)
-            if not content:
-                # Try to locate pubspec.yaml somewhere in repo (monorepo/workspace)
-                path = find_pubspec_path(owner, name, base_commit)
-                if path:
-                    content = fetch_pubspec_at_path(owner, name, base_commit, path)
-            if not content:
-                # Last resort: main/master at root
-                content = fetch_pubspec(owner, name, "main") or fetch_pubspec(owner, name, "master")
-            if not content:
-                logger.warning(f"No pubspec for {repo}@{base_commit} (PR {pr})")
+            
+            # Check all pubspec files in the repo to handle monorepos/workspaces
+            all_pubspec_paths = list_pubspec_paths(owner, name, base_commit)
+            if not all_pubspec_paths:
+                logger.warning(f"No pubspec files found for {repo}@{base_commit} (PR {pr})")
                 continue
-            info = parse_pubspec(content)
+            
+            # Parse all pubspec files and determine if any are Flutter packages
+            is_flutter_repo = False
+            dart_constraints = []
+            flutter_constraints = []
+            
+            for pubspec_path in all_pubspec_paths:
+                content = fetch_pubspec_at_path(owner, name, base_commit, pubspec_path)
+                if content:
+                    pubspec_info = parse_pubspec(content)
+                    if pubspec_info.is_flutter:
+                        is_flutter_repo = True
+                    if pubspec_info.dart_constraint:
+                        dart_constraints.append(pubspec_info.dart_constraint)
+                    if pubspec_info.flutter_constraint:
+                        flutter_constraints.append(pubspec_info.flutter_constraint)
+            
+            # Create combined info - if any package is Flutter, treat repo as Flutter
+            # Use the most restrictive constraints
+            combined_dart_constraint = None
+            combined_flutter_constraint = None
+            
+            if dart_constraints:
+                # For simplicity, use the first constraint found
+                # TODO: Could be improved to find the most restrictive constraint
+                combined_dart_constraint = dart_constraints[0]
+            
+            if flutter_constraints:
+                combined_flutter_constraint = flutter_constraints[0]
+            
+            info = PubspecInfo(
+                is_flutter=is_flutter_repo,
+                dart_constraint=combined_dart_constraint,
+                flutter_constraint=combined_flutter_constraint
+            )
             repo_to_prs.setdefault(repo, []).append((str(pr), base_commit, info))
 
     header = (
