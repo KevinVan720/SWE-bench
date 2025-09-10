@@ -46,9 +46,31 @@ def load_dataset_line(dataset_path: Path, instance_id: str) -> SWEbenchInstance:
 
 def compute_f2p_for_instance(dataset_path: Path, instance_id: str, run_id: str, arch_override: str | None = None) -> dict[str, Any]:
     instance = load_dataset_line(dataset_path, instance_id)
-    # Align arch with host to avoid platform mismatches
-    host_arch = py_platform.machine()
-    arch = arch_override or ("arm64" if host_arch in ("arm64", "aarch64") else "x86_64")
+    
+    # Architecture selection logic
+    if arch_override:
+        arch = arch_override
+    else:
+        # Check if this is a Dart package
+        repo = instance.get("repo")
+        version = str(instance.get("version")) if instance.get("version") is not None else None
+        # For Dart repos, use pull_number as version if version is not set
+        if version is None and "pull_number" in instance:
+            version = str(instance["pull_number"])
+        
+        is_dart_package = False
+        if isinstance(repo, str) and version:
+            from swebench.harness.constants.dart import MAP_REPO_VERSION_TO_SPECS_DART
+            repo_specs = MAP_REPO_VERSION_TO_SPECS_DART.get(repo, {})
+            is_dart_package = version in repo_specs
+        
+        # Force x86_64 for Dart packages (Flutter Linux releases are x86_64 only)
+        # Use host architecture for other languages
+        if is_dart_package:
+            arch = "x86_64"
+        else:
+            host_arch = py_platform.machine()
+            arch = "arm64" if host_arch in ("arm64", "aarch64") else "x86_64"
     test_spec = make_test_spec(instance, arch=arch)
 
     client = docker.from_env()

@@ -20,13 +20,9 @@ RUN apt-get update && apt-get install -y \
   tzdata && \
   rm -rf /var/lib/apt/lists/*
 
-# Install Dart SDK
+# Install Dart SDK (always x86_64 for consistency with Flutter)
 ENV DART_SDK_VERSION={dart_sdk_version}
-RUN set -eux; arch="$(uname -m)"; \
-  if [ "$arch" = "x86_64" ] || [ "$arch" = "amd64" ]; then DART_DL_ARCH=x64; \
-  elif [ "$arch" = "aarch64" ] || [ "$arch" = "arm64" ]; then DART_DL_ARCH=arm64; \
-  else echo "Unsupported arch: $arch" && exit 1; fi; \
-  curl -fsSL https://storage.googleapis.com/dart-archive/channels/stable/release/${{DART_SDK_VERSION}}/sdk/dartsdk-linux-${{DART_DL_ARCH}}-release.zip -o /tmp/dart.zip && \
+RUN curl -fsSL https://storage.googleapis.com/dart-archive/channels/stable/release/${{DART_SDK_VERSION}}/sdk/dartsdk-linux-x64-release.zip -o /tmp/dart.zip && \
   mkdir -p /usr/lib/dart && \
   unzip -q /tmp/dart.zip -d /usr/lib && \
   mv /usr/lib/dart-sdk /usr/lib/dart && \
@@ -65,15 +61,11 @@ COPY ./setup_env.sh /root/
 RUN sed -i -e 's/\r$//' /root/setup_env.sh
 RUN chmod +x /root/setup_env.sh
 ENV DART_SDK_VERSION={dart_sdk_version}
-# Ensure system Dart SDK is present even if base was minimal or missing
+# Ensure system Dart SDK is present even if base was minimal or missing (always x86_64)
 RUN bash -lc 'if [ ! -x /usr/lib/dart/bin/dart ]; then \
   echo "Installing Dart SDK ${{DART_SDK_VERSION}} in env stage..." && \
   apt-get update && apt-get install -y curl unzip ca-certificates && \
-  arch="$(uname -m)"; \
-  if [ "$arch" = "x86_64" ] || [ "$arch" = "amd64" ]; then DART_DL_ARCH=x64; \
-  elif [ "$arch" = "aarch64" ] || [ "$arch" = "arm64" ]; then DART_DL_ARCH=arm64; \
-  else echo "Unsupported arch: $arch" && exit 1; fi; \
-  curl -fsSL https://storage.googleapis.com/dart-archive/channels/stable/release/${{DART_SDK_VERSION}}/sdk/dartsdk-linux-${{DART_DL_ARCH}}-release.zip -o /tmp/dart.zip && \
+  curl -fsSL https://storage.googleapis.com/dart-archive/channels/stable/release/${{DART_SDK_VERSION}}/sdk/dartsdk-linux-x64-release.zip -o /tmp/dart.zip && \
   rm -rf /usr/lib/dart && mkdir -p /usr/lib && unzip -q /tmp/dart.zip -d /usr/lib && \
   mv -f /usr/lib/dart-sdk /usr/lib/dart && \
   ln -sf /usr/lib/dart/bin/dart /usr/local/bin/dart && \
