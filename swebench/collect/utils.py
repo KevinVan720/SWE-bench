@@ -136,7 +136,15 @@ class Repo:
         while True:
             try:
                 # Get values from API call
-                values = func(**args, page=page)
+                # Route all API calls through call_api to unify 403/404 handling
+                values = self.call_api(func, **args, page=page)
+                if values is None:
+                    # Resource truly not found
+                    if not quiet:
+                        logger.info(
+                            f"[{self.owner}/{self.name}] Resource not found while paging {func.__name__}"
+                        )
+                    break
                 yield from values
                 if len(values) == 0:
                     break
@@ -149,8 +157,21 @@ class Repo:
                 if num_pages is not None and page >= num_pages:
                     break
                 page += 1
+            except HTTP404NotFoundError:
+                # Do not retry on 404 (resource truly not found)
+                logger.info(
+                    f"[{self.owner}/{self.name}] Resource not found while paging {func.__name__}"
+                )
+                break
             except Exception as e:
-                # Rate limit handling
+                # If the exception clearly indicates a 404, do not retry
+                msg = str(e)
+                if "404" in msg or "Not Found" in msg:
+                    logger.info(
+                        f"[{self.owner}/{self.name}] Not Found while paging {func.__name__}; skipping"
+                    )
+                    break
+                # Otherwise treat as rate limit/transient and wait
                 logger.error(
                     f"[{self.owner}/{self.name}] Error processing page {page} "
                     f"w/ token {self.token[:10]} - {e}"
@@ -189,6 +210,10 @@ class Repo:
             state (str): state of issues to look for
             quiet (bool): whether to print progress
         """
+        if self.repo is None:
+            if not quiet:
+                logger.info(f"[{self.owner}/{self.name}] Repo not found; skipping issues fetch")
+            return iter(())
         issues = self.get_all_loop(
             self.api.issues.list_for_repo,
             num_pages=num_pages,
@@ -220,6 +245,10 @@ class Repo:
             state (str): state of PRs to look for
             quiet (bool): whether to print progress
         """
+        if self.repo is None:
+            if not quiet:
+                logger.info(f"[{self.owner}/{self.name}] Repo not found; skipping pulls fetch")
+            return iter(())
         pulls = self.get_all_loop(
             self.api.pulls.list,
             num_pages=num_pages,

@@ -1,52 +1,41 @@
+_DOCKERILE_BASE_DART_ONLY = r"""
+FROM dart:{dart_sdk_version}
+
+ENV CI=true
+
+RUN useradd -m -s /bin/bash nonroot
+"""
+
+
 _DOCKERFILE_BASE_DART = r"""
-FROM --platform={platform} ubuntu:{ubuntu_version}
+FROM dart:{dart_sdk_version}
 
-ARG DEBIAN_FRONTEND=noninteractive
-ENV TZ=Etc/UTC
-
+# Install additional packages needed for Flutter
 RUN apt-get update && apt-get install -y \
   curl \
   git \
   unzip \
   xz-utils \
-  ca-certificates \
-  build-essential \
-  pkg-config \
   libgtk-3-dev \
   libglu1-mesa \
   clang \
   cmake \
-  ninja-build \
-  tzdata && \
+  ninja-build && \
   rm -rf /var/lib/apt/lists/*
 
-# Install Dart SDK (always x86_64 for consistency with Flutter)
-ENV DART_SDK_VERSION={dart_sdk_version}
-RUN curl -fsSL https://storage.googleapis.com/dart-archive/channels/stable/release/${{DART_SDK_VERSION}}/sdk/dartsdk-linux-x64-release.zip -o /tmp/dart.zip && \
-  mkdir -p /usr/lib/dart && \
-  unzip -q /tmp/dart.zip -d /usr/lib && \
-  mv /usr/lib/dart-sdk /usr/lib/dart && \
-  ln -s /usr/lib/dart/bin/dart /usr/local/bin/dart && \
-  ln -s /usr/lib/dart/bin/dartdoc /usr/local/bin/dartdoc && \
-  ln -s /usr/lib/dart/bin/pub /usr/local/bin/pub && \
-  rm -f /tmp/dart.zip
-
-# Install Flutter SDK (Linux) for flutter packages' unit tests
+# Set up Flutter from git (supports all architectures)  
+ENV FLUTTER_HOME=/opt/flutter
 ENV FLUTTER_VERSION={flutter_version}
-RUN curl -fsSL https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${{FLUTTER_VERSION}}-stable.tar.xz -o /tmp/flutter.tar.xz && \
-  mkdir -p /opt && \
-  tar -xJf /tmp/flutter.tar.xz -C /opt && \
-  rm -f /tmp/flutter.tar.xz
-# Prefer system Dart first to satisfy pub constraints requiring newer Dart than Flutter-bundled one
-ENV PATH="/usr/lib/dart/bin:/opt/flutter/bin:/opt/flutter/bin/cache/dart-sdk/bin:${{PATH}}"
+ENV FLUTTER_ROOT=$FLUTTER_HOME
+
+RUN git clone --depth 1 --branch ${{FLUTTER_VERSION}} https://github.com/flutter/flutter.git ${{FLUTTER_HOME}} && \
+    ${{FLUTTER_HOME}}/bin/flutter config --no-analytics && \
+    ${{FLUTTER_HOME}}/bin/flutter precache || true && \
+    ${{FLUTTER_HOME}}/bin/flutter --version
+
+ENV PATH="${{FLUTTER_HOME}}/bin:${{PATH}}"
 ENV FLUTTER_SUPPRESS_ANALYTICS=1
 ENV CI=true
-
-# Allow git operations inside Flutter SDK directory (avoid "dubious ownership")
-RUN git config --global --add safe.directory /opt/flutter
-
-# Precache flutter (no analytics) to avoid first-run cost (best-effort, non-fatal)
-RUN (flutter config --no-analytics || true) && (flutter precache --no-android-sdk || true) && (flutter --version || true)
 
 RUN useradd -m -s /bin/bash nonroot
 """
@@ -61,19 +50,7 @@ COPY ./setup_env.sh /root/
 RUN sed -i -e 's/\r$//' /root/setup_env.sh
 RUN chmod +x /root/setup_env.sh
 ENV DART_SDK_VERSION={dart_sdk_version}
-# Ensure system Dart SDK is present even if base was minimal or missing (always x86_64)
-RUN bash -lc 'if [ ! -x /usr/lib/dart/bin/dart ]; then \
-  echo "Installing Dart SDK ${{DART_SDK_VERSION}} in env stage..." && \
-  apt-get update && apt-get install -y curl unzip ca-certificates && \
-  curl -fsSL https://storage.googleapis.com/dart-archive/channels/stable/release/${{DART_SDK_VERSION}}/sdk/dartsdk-linux-x64-release.zip -o /tmp/dart.zip && \
-  rm -rf /usr/lib/dart && mkdir -p /usr/lib && unzip -q /tmp/dart.zip -d /usr/lib && \
-  mv -f /usr/lib/dart-sdk /usr/lib/dart && \
-  ln -sf /usr/lib/dart/bin/dart /usr/local/bin/dart && \
-  ln -sf /usr/lib/dart/bin/dartdoc /usr/local/bin/dartdoc && \
-  ln -sf /usr/lib/dart/bin/pub /usr/local/bin/pub && \
-  rm -f /tmp/dart.zip; \
-  fi'
-ENV PATH="/usr/lib/dart/bin:${{PATH}}"
+# Flutter base already provides Dart SDK - no need for separate system installation
 RUN /bin/bash -c "/root/setup_env.sh"
 
 WORKDIR /testbed/

@@ -6,7 +6,6 @@ import os
 import re
 import sys
 import logging
-import functools
 from dataclasses import dataclass
 from typing import Optional, Tuple
 
@@ -15,6 +14,9 @@ import requests
 
 GITHUB_API = "https://api.github.com"
 LOGGER_NAME = "gen_dart_constants"
+
+# Global cache for Flutter releases data
+_flutter_releases_cache = None
 
 
 @dataclass
@@ -139,51 +141,86 @@ def parse_pubspec(content: str) -> PubspecInfo:
     return PubspecInfo(is_flutter=is_flutter, dart_constraint=dart_constraint, flutter_constraint=flutter_constraint)
 
 
-def choose_dart_version(constraint: Optional[str]) -> str:
+def choose_dart_version(constraint: Optional[str], pr_date: Optional[dt.datetime] = None) -> str:
     """
     Pick a representative Dart SDK that satisfies the pubspec constraint.
-    Strategy: choose the highest known stable within the allowed range.
+    Uses official Flutter releases to get accurate Dart versions and release dates.
     """
-    known = [
-        "2.12.0",
-        "2.17.6",
-        "2.18.7",
-        "2.19.6",
-        "3.0.0",
-        "3.1.5",
-        "3.2.6",
-        "3.3.4",
-        "3.4.4",
-        "3.5.1",
-    ]
+    # Get Dart versions from Flutter releases (more accurate than hardcoded list)
+    flutter_releases = load_flutter_releases()
+    if not flutter_releases:
+        # Fallback to latest known if API fails
+        return "3.9.2"
+    
+    # Extract unique Dart versions with their earliest release dates
+    dart_versions = {}
+    for release in flutter_releases:
+        dart_ver = release["dart"]
+        release_date = release.get("release_date")
+        if dart_ver and release_date:
+            try:
+                date_obj = dt.datetime.fromisoformat(release_date.replace("Z", "+00:00"))
+                if dart_ver not in dart_versions or date_obj < dart_versions[dart_ver]:
+                    dart_versions[dart_ver] = date_obj
+            except:
+                continue
+    
+    # Filter by PR date if provided (only versions released before/on PR date)
+    available_versions = list(dart_versions.keys())
+    if pr_date:
+        available_versions = [
+            ver for ver, rel_date in dart_versions.items()
+            if rel_date <= pr_date
+        ]
+    
+    if not available_versions:
+        return "2.18.6"  # Safe fallback
+    
+    # Sort versions by semver
+    available_versions.sort(key=_parse_semver_tuple)
+    
     if not constraint:
-        return known[-1]
-    # Prefer the explicit lower bound if present (e.g., ^3.8.0 or >=3.8.0)
+        return available_versions[-1]  # Latest available
+    
+    # Try to find explicit lower bound first
     try:
         lb = _constraint_lower_bound(constraint)
+        if lb:
+            # Find the latest version that satisfies the constraint
+            lb_tuple = _parse_semver_tuple(lb)
+            candidates = [v for v in available_versions if _parse_semver_tuple(v) >= lb_tuple]
+            return candidates[-1] if candidates else available_versions[-1]
     except Exception:
-        lb = None
-    if lb:
-        return lb
+        pass
+    
+    # Parse constraint for version bounds
     c = constraint.replace(" ", "")
-    # Upper-bound checks
+    
+    # Handle version range constraints
     if re.search(r"<3(\.0\.0)?", c) and not re.search(r">=?3", c):
-        # choose highest 2.x
-        return "2.19.6"
-    # Lower-bound only >=3.x (unknown exact minor) – pick latest known
-    if re.search(r">=?3", c) and not re.search(r"<3", c):
-        return known[-1]
-    # Specific lower bounds in 2.x
-    if re.search(r">=?2\.19", c):
-        return "2.19.6"
-    if re.search(r">=?2\.18", c):
-        return "2.18.7"
-    if re.search(r">=?2\.17", c):
-        return "2.17.6"
-    # Fallbacks
-    if re.search(r"<3", c):
-        return "2.19.6"
-    return known[-1]
+        # Constraint excludes 3.x - choose highest 2.x
+        candidates = [v for v in available_versions if _parse_semver_tuple(v)[0] < 3]
+        return candidates[-1] if candidates else available_versions[-1]
+    
+    if re.search(r">=?3", c) and not re.search(r"<", c):
+        # Constraint requires 3.x+ - choose latest available 3.x+
+        candidates = [v for v in available_versions if _parse_semver_tuple(v)[0] >= 3]
+        return candidates[-1] if candidates else available_versions[-1]
+    
+    # Specific lower bound patterns
+    patterns = [
+        (r">=?2\.19", (2, 19, 0)),
+        (r">=?2\.18", (2, 18, 0)),
+        (r">=?2\.17", (2, 17, 0)),
+    ]
+    
+    for pattern, min_tuple in patterns:
+        if re.search(pattern, c):
+            candidates = [v for v in available_versions if _parse_semver_tuple(v) >= min_tuple]
+            return candidates[-1] if candidates else available_versions[-1]
+    
+    # Default: return latest available
+    return available_versions[-1]
 
 
 def choose_flutter_version(constraint: Optional[str]) -> str:
@@ -204,9 +241,20 @@ def choose_flutter_version(constraint: Optional[str]) -> str:
     return "3.22.2"
 
 
-@functools.lru_cache(maxsize=1)
 def load_flutter_releases() -> list[dict]:
     """Return stable Flutter releases with version, dart_sdk_version, and release_date if present."""
+    global _flutter_releases_cache
+    
+    # Return cached result if available
+    if _flutter_releases_cache is not None:
+        return _flutter_releases_cache
+    
+    # Skip loading if environment variable is set (for testing/debugging)
+    if os.environ.get("SB_SKIP_FLUTTER_RELEASES"):
+        logging.getLogger(LOGGER_NAME).info("Skipping Flutter releases fetch (SB_SKIP_FLUTTER_RELEASES set)")
+        _flutter_releases_cache = []
+        return _flutter_releases_cache
+    
     url = "https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json"
     try:
         logging.getLogger(LOGGER_NAME).info("Fetching Flutter releases mapping …")
@@ -215,7 +263,8 @@ def load_flutter_releases() -> list[dict]:
             logging.getLogger(LOGGER_NAME).warning(
                 f"Flutter releases mapping HTTP {r.status_code}"
             )
-            return []
+            _flutter_releases_cache = []
+            return _flutter_releases_cache
         data = r.json()
         releases = data.get("releases", [])
         logging.getLogger(LOGGER_NAME).info(
@@ -236,13 +285,14 @@ def load_flutter_releases() -> list[dict]:
                 "dart": dart_clean,
                 "release_date": rel.get("release_date"),
             })
-        return out
+        _flutter_releases_cache = out
+        return _flutter_releases_cache
     except Exception:
         logging.getLogger(LOGGER_NAME).exception("Failed to load Flutter releases mapping")
-        return []
+        _flutter_releases_cache = []
+        return _flutter_releases_cache
 
 
-@functools.lru_cache(maxsize=1)
 def load_flutter_dart_map() -> dict:
     rels = load_flutter_releases()
     mapping = {r["version"]: r["dart"] for r in rels}
@@ -275,7 +325,7 @@ def _constraint_lower_bound(constraint: Optional[str]) -> Optional[str]:
     return None
 
 
-def pick_flutter_and_dart(flutter_constraint: Optional[str], dart_constraint: Optional[str]) -> Tuple[str, str]:
+def pick_flutter_and_dart(flutter_constraint: Optional[str], dart_constraint: Optional[str], pr_date: Optional[dt.datetime] = None) -> Tuple[str, str]:
     """Pick minimum stable Flutter that satisfies BOTH:
     - the Flutter SDK constraint lower bound, and
     - the Dart SDK lower bound (mapped to the earliest Flutter whose Dart ≥ required Dart).
@@ -284,7 +334,7 @@ def pick_flutter_and_dart(flutter_constraint: Optional[str], dart_constraint: Op
     flutter_to_dart = load_flutter_dart_map()  # stable-only, dart normalized
     if not flutter_to_dart:
         fv = choose_flutter_version(flutter_constraint)
-        return fv, choose_dart_version(dart_constraint)
+        return fv, choose_dart_version(dart_constraint, pr_date)
 
     known = sorted(flutter_to_dart.keys(), key=_parse_semver_tuple)
 
@@ -320,7 +370,7 @@ def pick_flutter_and_dart(flutter_constraint: Optional[str], dart_constraint: Op
     if not chosen:
         chosen = known[0]
 
-    dart = flutter_to_dart.get(chosen) or choose_dart_version(dart_constraint)
+    dart = flutter_to_dart.get(chosen) or choose_dart_version(dart_constraint, pr_date)
     return chosen, dart
 
 
@@ -359,6 +409,48 @@ def select_flutter_by_pr_date(owner: str, name: str, pr_number: str) -> Tuple[st
 
     # Choose the max by semver among filtered releases
     chosen = sorted(releases, key=lambda r: _parse_semver_tuple(r["version"]))[-1]
+    return chosen["version"], chosen["dart"]
+
+
+def select_flutter_by_pr_date_only(pr_created_at: dt.datetime, flutter_constraint: Optional[str], dart_constraint: Optional[str]) -> Tuple[str, str]:
+    """Pick the latest stable Flutter release available on or before the PR creation date."""
+    releases = load_flutter_releases()
+    if not releases:
+        return ("3.22.2", "3.4.3")
+
+    # Filter releases to only those available at PR creation time
+    available_releases = [
+        r for r in releases
+        if r.get("release_date") and dt.datetime.fromisoformat(r["release_date"].replace("Z", "+00:00")) <= pr_created_at
+    ]
+    
+    if not available_releases:
+        available_releases = releases  # Fallback to all releases
+    
+    # Apply constraint filtering if provided
+    if flutter_constraint:
+        lower_flutter = _constraint_lower_bound(flutter_constraint)
+        if lower_flutter:
+            lower_tuple = _parse_semver_tuple(lower_flutter)
+            available_releases = [
+                r for r in available_releases 
+                if _parse_semver_tuple(r["version"]) >= lower_tuple
+            ]
+    
+    if dart_constraint:
+        lower_dart = _constraint_lower_bound(dart_constraint)
+        if lower_dart:
+            lower_tuple = _parse_semver_tuple(lower_dart)
+            available_releases = [
+                r for r in available_releases 
+                if _parse_semver_tuple(r["dart"]) >= lower_tuple
+            ]
+    
+    if not available_releases:
+        available_releases = releases  # Fallback if constraints are too restrictive
+    
+    # Choose the latest available version
+    chosen = sorted(available_releases, key=lambda r: _parse_semver_tuple(r["version"]))[-1]
     return chosen["version"], chosen["dart"]
 
 
@@ -567,10 +659,10 @@ def cutoff_check(published_iso: Optional[str], cutoff: Optional[dt.date]) -> boo
 ## Removed generate_constants_per_version (unused)
 
 
-def generate_constants_per_pr(repo_to_prs: dict[str, list[Tuple[str, str, PubspecInfo]]]) -> str:
+def generate_constants_per_pr(repo_to_prs: dict[str, list[Tuple[str, str, PubspecInfo, dt.datetime]]]) -> str:
     """Write constants keyed by PR number (string), similar to JS constants.
 
-    repo_to_prs: repo -> list of (pr_number, base_commit, PubspecInfo)
+    repo_to_prs: repo -> list of (pr_number, base_commit, PubspecInfo, pr_created_at)
     """
     lines = []
     lines.append("# Generated by swebench.collect.gen_dart_constants.py (dataset mode)\n\n")
@@ -581,43 +673,30 @@ def generate_constants_per_pr(repo_to_prs: dict[str, list[Tuple[str, str, Pubspe
         )
         lines.append(f"    \"{repo}\": {{\n")
         seen_prs = set()
-        for pr_number, base_commit, info in items:
+        for pr_number, base_commit, info, pr_created_at in items:
             key = str(pr_number)
             if key in seen_prs:
                 continue
             seen_prs.add(key)
             try:
                 if info.is_flutter:
-                    owner, name = repo.split("/", 1)
-                    flutter_ver, dart_ver = select_flutter_by_date_and_constraints(
-                        owner, name, base_commit, key, info.flutter_constraint, info.dart_constraint
-                    )
+                    # Use the PR creation date from dataset instead of making API calls
+                    if pr_created_at:
+                        flutter_ver, dart_ver = select_flutter_by_pr_date_only(pr_created_at, info.flutter_constraint, info.dart_constraint)
+                    else:
+                        # Fallback if no PR date available
+                        flutter_ver, dart_ver = "3.22.2", "3.4.3"
                 else:
-                    # For Dart-only workspaces, compute max Dart lower bound across all packages at base commit
-                    owner, name = repo.split("/", 1)
-                    dart_lowers: list[str] = []
-                    for path in list_pubspec_paths(owner, name, base_commit):
-                        content_pkg = fetch_pubspec_at_path(owner, name, base_commit, path)
-                        if not content_pkg:
-                            continue
-                        info_pkg = parse_pubspec(content_pkg)
-                        lb = _constraint_lower_bound(info_pkg.dart_constraint)
-                        if lb:
-                            dart_lowers.append(lb)
-                    lb_top = _constraint_lower_bound(info.dart_constraint)
-                    if lb_top:
-                        dart_lowers.append(lb_top)
-                    max_dart = None
-                    if dart_lowers:
-                        max_dart = sorted(dart_lowers, key=_parse_semver_tuple)[-1]
-                    dart_ver = max_dart or choose_dart_version(info.dart_constraint)
+                    # For Dart-only packages, use latest Dart available at PR creation time
+                    dart_ver = choose_dart_version(info.dart_constraint, pr_created_at)
                     flutter_ver = None
             except Exception:
                 logging.getLogger(LOGGER_NAME).exception(
                     f"PR mapping failed for {repo}#{key}; falling back"
                 )
                 flutter_ver = None
-                dart_ver = choose_dart_version(info.dart_constraint)
+                # Use PR creation date from dataset for fallback case too
+                dart_ver = choose_dart_version(info.dart_constraint, pr_created_at)
             install = "flutter pub get" if info.is_flutter else "dart pub get"
             test_cmd = "flutter test -r json" if info.is_flutter else "dart test -r json"
             lines.append(f"        \"{key}\": {{\n")
@@ -699,20 +778,32 @@ def fetch_pubspec_at_path(owner: str, repo: str, ref: str, path: str) -> Optiona
 
 
 def list_pubspec_paths(owner: str, repo: str, ref: str) -> list:
-    """Return all pubspec.yaml paths in repo at ref (handles monorepos)."""
+    """Return all pubspec.yaml paths in repo at ref (handles monorepos), excluding examples."""
     url = f"{GITHUB_API}/repos/{owner}/{repo}/git/trees/{ref}?recursive=1"
     r = requests.get(url, headers=get_auth_header(), timeout=30)
     if r.status_code != 200:
         return []
     data = r.json() or {}
     tree = data.get("tree", [])
-    paths = [
-        entry.get("path")
-        for entry in tree
-        if isinstance(entry, dict)
-        and entry.get("type") == "blob"
-        and str(entry.get("path", "")).endswith("pubspec.yaml")
-    ]
+    paths = []
+    for entry in tree:
+        if (isinstance(entry, dict)
+            and entry.get("type") == "blob"
+            and str(entry.get("path", "")).endswith("pubspec.yaml")):
+            path = entry.get("path")
+            # Skip example/examples directories and test directories
+            if path and not any(part in path.lower() for part in ["example", "test"]):
+                paths.append(path)
+    
+    # If no non-example pubspecs found, include the root pubspec.yaml if it exists
+    if not paths:
+        for entry in tree:
+            if (isinstance(entry, dict)
+                and entry.get("type") == "blob"
+                and entry.get("path") == "pubspec.yaml"):
+                paths.append("pubspec.yaml")
+                break
+    
     return sorted(paths)
 
 def main():
@@ -757,14 +848,44 @@ def main():
             repo = obj.get("repo")
             pr = obj.get("pull_number")
             base_commit = obj.get("base_commit")
+            created_at_str = obj.get("created_at")
             if not repo or not pr or not base_commit:
                 continue
+            
+            # Parse PR creation date from dataset (avoid additional API calls)
+            pr_created_at = None
+            if created_at_str:
+                try:
+                    pr_created_at = dt.datetime.fromisoformat(created_at_str.replace("Z", "+00:00"))
+                except:
+                    pass
+            
             owner, name = repo.split("/", 1)
             
             # Check all pubspec files in the repo to handle monorepos/workspaces
+            logger.info(f"[{repo}#{pr}] base={base_commit} → discovering pubspec paths…")
             all_pubspec_paths = list_pubspec_paths(owner, name, base_commit)
+            if all_pubspec_paths:
+                logger.info(f"[{repo}#{pr}] found {len(all_pubspec_paths)} pubspec.yaml path(s)")
             if not all_pubspec_paths:
-                logger.warning(f"No pubspec files found for {repo}@{base_commit} (PR {pr})")
+                # Fallback: try a root pubspec.yaml at this ref
+                logger.info(f"[{repo}#{pr}] no tree pubspecs; trying root pubspec at ref…")
+                content_root = fetch_pubspec_at_ref(owner, name, base_commit)
+                if not content_root:
+                    logger.warning(f"No pubspec files found for {repo}@{base_commit} (PR {pr})")
+                    continue
+                # Parse single root pubspec as a minimal fallback
+                pubspec_info = parse_pubspec(content_root)
+                logger.info(
+                    f"[{repo}#{pr}] root pubspec: flutter={pubspec_info.is_flutter} "
+                    f"dart={pubspec_info.dart_constraint} flutter_env={pubspec_info.flutter_constraint}"
+                )
+                info = PubspecInfo(
+                    is_flutter=pubspec_info.is_flutter,
+                    dart_constraint=pubspec_info.dart_constraint,
+                    flutter_constraint=pubspec_info.flutter_constraint,
+                )
+                repo_to_prs.setdefault(repo, []).append((str(pr), base_commit, info, pr_created_at))
                 continue
             
             # Parse all pubspec files and determine if any are Flutter packages
@@ -773,6 +894,7 @@ def main():
             flutter_constraints = []
             
             for pubspec_path in all_pubspec_paths:
+                logger.info(f"[{repo}#{pr}] fetch {pubspec_path}")
                 content = fetch_pubspec_at_path(owner, name, base_commit, pubspec_path)
                 if content:
                     pubspec_info = parse_pubspec(content)
@@ -782,6 +904,8 @@ def main():
                         dart_constraints.append(pubspec_info.dart_constraint)
                     if pubspec_info.flutter_constraint:
                         flutter_constraints.append(pubspec_info.flutter_constraint)
+                else:
+                    logger.info(f"[{repo}#{pr}] missing content for {pubspec_path}")
             
             # Create combined info - if any package is Flutter, treat repo as Flutter
             # Use the most restrictive constraints
@@ -796,12 +920,16 @@ def main():
             if flutter_constraints:
                 combined_flutter_constraint = flutter_constraints[0]
             
+            logger.info(
+                f"[{repo}#{pr}] summary: flutter_repo={is_flutter_repo} "
+                f"dart_constraint={combined_dart_constraint} flutter_constraint={combined_flutter_constraint}"
+            )
             info = PubspecInfo(
                 is_flutter=is_flutter_repo,
                 dart_constraint=combined_dart_constraint,
                 flutter_constraint=combined_flutter_constraint
             )
-            repo_to_prs.setdefault(repo, []).append((str(pr), base_commit, info))
+            repo_to_prs.setdefault(repo, []).append((str(pr), base_commit, info, pr_created_at))
 
     header = (
         "# Dart/Flutter specs keyed by PR numbers.\n\n"

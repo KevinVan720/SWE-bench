@@ -35,6 +35,7 @@ from swebench.harness.dockerfiles.rust import (
 )
 from swebench.harness.dockerfiles.dart import (
     _DOCKERFILE_BASE_DART,
+    _DOCKERILE_BASE_DART_ONLY,
     _DOCKERFILE_ENV_DART,
     _DOCKERFILE_INSTANCE_DART,
 )
@@ -83,6 +84,10 @@ def get_dockerfile_base(platform, arch, language, **kwargs):
         del kwargs["_variant"]
         return _DOCKERFILE_BASE_JS_2.format(platform=platform, **kwargs)
 
+    if language == "dart" and kwargs.get("dart_only"):
+        return _DOCKERILE_BASE_DART_ONLY.format(
+            platform=platform, conda_arch=conda_arch, arch=arch, **kwargs
+        )
     return _DOCKERFILE_BASE[language].format(
         platform=platform, conda_arch=conda_arch, arch=arch, **kwargs
     )

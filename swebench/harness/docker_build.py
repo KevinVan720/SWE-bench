@@ -106,6 +106,14 @@ def build_image(
     for setup_script_name, setup_script in setup_scripts.items():
         logger.info(f"[SETUP SCRIPT] {setup_script_name}:\n{setup_script}")
     try:
+        # Check if image already exists (race condition protection)
+        try:
+            existing_image = client.images.get(image_name)
+            logger.info(f"Image {image_name} already exists, skipping build.")
+            return
+        except docker.errors.ImageNotFound:
+            pass  # Image doesn't exist, proceed with build
+        
         # Write the setup scripts to the build directory
         for setup_script_name, setup_script in setup_scripts.items():
             setup_script_path = build_dir / setup_script_name
@@ -127,7 +135,7 @@ def build_image(
             f"Building docker image {image_name} in {build_dir} with platform {platform}"
         )
         # Prefer buildx for cross-arch builds so the produced image advertises the correct platform
-        if platform and "amd64" in platform:
+        if platform and ("amd64" in platform or "arm64" in platform):
             logger.info(
                 f"Using docker buildx for cross-arch build (platform={platform})"
             )

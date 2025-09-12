@@ -38,9 +38,38 @@ def fetch_pubdev_packages(limit: int, query: str = "", sort: str = "like") -> li
             "page": page,
         }
         logging.info(f"Requesting pub.dev search page={page}")
-        resp = requests.get(PUBDEV_SEARCH_API, params=params, timeout=30)
-        resp.raise_for_status()
-        data = resp.json()
+
+        # Robust request with backoff and 429 handling
+        attempts = 0
+        backoff = 1.0
+        data = None
+        while attempts < 6:
+            attempts += 1
+            try:
+                resp = requests.get(PUBDEV_SEARCH_API, params=params, timeout=30)
+                # Handle explicit 429 with Retry-After
+                if resp.status_code == 429:
+                    retry_after = resp.headers.get("Retry-After")
+                    delay = float(retry_after) if retry_after and retry_after.isdigit() else max(backoff, 2.0)
+                    logging.warning(f"pub.dev 429 Too Many Requests on page={page}; sleeping {delay:.1f}s (attempt {attempts})")
+                    time.sleep(delay)
+                    backoff = min(backoff * 2.0, 30.0)
+                    continue
+                if 500 <= resp.status_code < 600:
+                    logging.warning(f"pub.dev {resp.status_code} on page={page}; sleeping {backoff:.1f}s (attempt {attempts})")
+                    time.sleep(backoff)
+                    backoff = min(backoff * 2.0, 30.0)
+                    continue
+                resp.raise_for_status()
+                data = resp.json()
+                break
+            except requests.exceptions.RequestException as e:
+                logging.warning(f"pub.dev request failed on page={page}: {e}; sleeping {backoff:.1f}s (attempt {attempts})")
+                time.sleep(backoff)
+                backoff = min(backoff * 2.0, 30.0)
+        if data is None:
+            logging.error(f"Failed to fetch pub.dev page={page} after {attempts} attempts; stopping.")
+            break
         # Results contain only package name + score; details are fetched separately
         packages = data.get("packages", [])
         if not packages:
@@ -48,8 +77,8 @@ def fetch_pubdev_packages(limit: int, query: str = "", sort: str = "like") -> li
         results.extend(packages)
         logging.info(f"Retrieved {len(packages)} packages on page {page} (total={len(results)})")
         page += 1
-        # Be polite
-        time.sleep(0.2)
+        # Be polite (pub.dev rate limits between ~3-5rps); keep well under
+        time.sleep(0.6)
     return results[:limit]
 
 

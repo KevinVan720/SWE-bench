@@ -64,16 +64,20 @@ def compute_f2p_for_instance(dataset_path: Path, instance_id: str, run_id: str, 
             repo_specs = MAP_REPO_VERSION_TO_SPECS_DART.get(repo, {})
             is_dart_package = version in repo_specs
         
-        # Force x86_64 for Dart packages (Flutter Linux releases are x86_64 only)
-        # Use host architecture for other languages
-        if is_dart_package:
-            arch = "x86_64"
-        else:
-            host_arch = py_platform.machine()
-            arch = "arm64" if host_arch in ("arm64", "aarch64") else "x86_64"
+        # Check if this is a Flutter package (needs x86_64) vs pure Dart (can use ARM64)
+        from swebench.harness.constants.dart import MAP_REPO_VERSION_TO_SPECS_DART
+        repo_specs = MAP_REPO_VERSION_TO_SPECS_DART.get(repo, {}).get(version, {})
+        install_list = repo_specs.get("install", [])
+        test_cmd_list = repo_specs.get("test_cmd", [])
+        spec_str = "\n".join(install_list + test_cmd_list).lower()
+        is_flutter = ("flutter " in spec_str)
+        
+        # Both Flutter and pure Dart can use native architecture since we build Flutter from source
+        host_arch = py_platform.machine()
+        arch = "arm64" if host_arch in ("arm64", "aarch64") else "x86_64"
     test_spec = make_test_spec(instance, arch=arch)
 
-    client = docker.from_env()
+    client = docker.from_env(timeout=600)  # 10 minute timeout for Docker builds
     # Build env images (base handled within)
     build_env_images(client, [test_spec], force_rebuild=False, max_workers=1)
 
