@@ -33,6 +33,7 @@ from swebench.harness.dockerfiles.rust import (
     _DOCKERFILE_BASE_RUST,
     _DOCKERFILE_INSTANCE_RUST,
 )
+import os
 from swebench.harness.dockerfiles.dart import (
     _DOCKERFILE_BASE_DART,
     _DOCKERILE_BASE_DART_ONLY,
@@ -84,10 +85,20 @@ def get_dockerfile_base(platform, arch, language, **kwargs):
         del kwargs["_variant"]
         return _DOCKERFILE_BASE_JS_2.format(platform=platform, **kwargs)
 
-    if language == "dart" and kwargs.get("dart_only"):
-        return _DOCKERILE_BASE_DART_ONLY.format(
-            platform=platform, conda_arch=conda_arch, arch=arch, **kwargs
-        )
+    if language == "dart":
+        # If explicitly Dart-only, use minimal base without Flutter
+        if kwargs.get("dart_only"):
+            # Optionally relax base tag for old, missing tags
+            if os.environ.get("SB_USE_DART_STABLE_FOR_DART_ONLY", "0") == "1":
+                kwargs = {**kwargs, "dart_sdk_version": "stable"}
+            return _DOCKERILE_BASE_DART_ONLY.format(
+                platform=platform, conda_arch=conda_arch, arch=arch, **kwargs
+            )
+        # For Flutter-enabled images, optionally relax the Dart base tag to a stable tag
+        # to avoid missing historical dart:<version> tags on Docker Hub. Flutter's bundled
+        # Dart SDK will be used at runtime anyway.
+        if os.environ.get("SB_USE_DART_STABLE_FOR_FLUTTER", "0") == "1":
+            kwargs = {**kwargs, "dart_sdk_version": "stable"}
     return _DOCKERFILE_BASE[language].format(
         platform=platform, conda_arch=conda_arch, arch=arch, **kwargs
     )

@@ -100,6 +100,7 @@ def main(
     path_tasks: str,
     max_pulls: int = None,
     cutoff_date: str = None,
+    repos_file: str | None = None,
 ):
     """
     Spawns multiple threads given multiple GitHub tokens for collecting fine tuning data
@@ -111,6 +112,18 @@ def main(
         cutoff_date (str): Cutoff date for PRs to consider in format YYYYMMDD
     """
     path_prs, path_tasks = os.path.abspath(path_prs), os.path.abspath(path_tasks)
+
+    # If provided, load repositories from file (one slug per line)
+    if repos_file:
+        try:
+            with open(repos_file, "r") as f:
+                file_repos = [line.strip() for line in f if line.strip()]
+        except FileNotFoundError:
+            raise Exception(f"Repos file not found: {repos_file}")
+        repos = (repos or []) + file_repos
+
+    if not repos:
+        raise Exception("No repositories provided. Use --repos or --repos_file.")
     print(f"Will save PR data to {path_prs}")
     print(f"Will save task instance data to {path_tasks}")
     print(f"Received following repos to create task instances for: {repos}")
@@ -161,6 +174,12 @@ if __name__ == "__main__":
         "--cutoff_date",
         type=str,
         help="Cutoff date for PRs to consider in format YYYYMMDD",
+        default=None,
+    )
+    parser.add_argument(
+        "--repos_file",
+        type=str,
+        help="Path to a file containing repositories (one <owner>/<repo> per line)",
         default=None,
     )
     args = parser.parse_args()

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -22,15 +23,24 @@ from swebench.harness.docker_build import (
     close_logger,
     setup_logger,
 )
-from swebench.harness.docker_utils import copy_to_container, exec_run_with_timeout
+from swebench.harness.docker_utils import copy_to_container, exec_run_with_timeout, remove_image
 from swebench.harness.log_parsers import MAP_REPO_TO_PARSER
 from swebench.harness.test_spec.test_spec import make_test_spec
 import platform as py_platform
 
 
 GIT_APPLY_CMDS = [
-    "git apply --verbose",
-    "git apply --verbose --reject",
+    # Prefer 3-way merge and whitespace-tolerant apply
+    "git apply --verbose --3way --reject --ignore-space-change --ignore-whitespace",
+    "git apply --verbose --3way --reject --ignore-space-change --ignore-whitespace -p0",
+    "git apply --verbose --3way --reject --ignore-space-change --ignore-whitespace -p1",
+    # Standard apply with different -p levels
+    "git apply --verbose --reject --ignore-space-change --ignore-whitespace",
+    "git apply --verbose --reject --ignore-space-change --ignore-whitespace -p0",
+    "git apply --verbose --reject --ignore-space-change --ignore-whitespace -p1",
+    "git apply --verbose --reject --whitespace=nowarn",
+    # Fall back to patch with fuzz
+    "patch --batch --fuzz=5 -p0 -i",
     "patch --batch --fuzz=5 -p1 -i",
 ]
 
@@ -78,8 +88,8 @@ def compute_f2p_for_instance(dataset_path: Path, instance_id: str, run_id: str, 
     test_spec = make_test_spec(instance, arch=arch)
 
     client = docker.from_env(timeout=600)  # 10 minute timeout for Docker builds
-    # Build env images (base handled within)
-    build_env_images(client, [test_spec], force_rebuild=False, max_workers=1)
+    # Build env images (base handled within). Force rebuild to ensure latest Flutter-enabled images.
+    build_env_images(client, [test_spec], force_rebuild=True, max_workers=1)
 
     # Prepare log dir
     model_name = "gold"
@@ -90,7 +100,7 @@ def compute_f2p_for_instance(dataset_path: Path, instance_id: str, run_id: str, 
     container = None
     try:
         # Build/start container
-        container = build_container(test_spec, client, run_id, logger, nocache=False, force_rebuild=False)
+        container = build_container(test_spec, client, run_id, logger, nocache=False, force_rebuild=True)
         container.start()
 
         # Write eval script and copy in
@@ -100,7 +110,7 @@ def compute_f2p_for_instance(dataset_path: Path, instance_id: str, run_id: str, 
 
         # Baseline run (before applying gold patch)
         baseline_path = log_dir / ("baseline_" + LOG_TEST_OUTPUT)
-        baseline_out, baseline_timed_out, _ = exec_run_with_timeout(container, "/bin/bash /eval.sh", timeout=1800)
+        baseline_out, baseline_timed_out, _ = exec_run_with_timeout(container, "/bin/bash /eval.sh", timeout=int(os.environ.get("SB_TEST_TIMEOUT", "3600")))
         baseline_path.write_text(baseline_out)
         if baseline_timed_out:
             raise RuntimeError("Baseline timed out")
@@ -120,7 +130,7 @@ def compute_f2p_for_instance(dataset_path: Path, instance_id: str, run_id: str, 
 
         # Post-patch run
         post_path = log_dir / LOG_TEST_OUTPUT
-        post_out, post_timed_out, _ = exec_run_with_timeout(container, "/bin/bash /eval.sh", timeout=1800)
+        post_out, post_timed_out, _ = exec_run_with_timeout(container, "/bin/bash /eval.sh", timeout=int(os.environ.get("SB_TEST_TIMEOUT", "3600")))
         post_path.write_text(post_out)
         if post_timed_out:
             raise RuntimeError("Post-patch timed out")
@@ -154,6 +164,15 @@ def compute_f2p_for_instance(dataset_path: Path, instance_id: str, run_id: str, 
             if container is not None:
                 container.stop()
                 container.remove()
+        except Exception:
+            pass
+        # Proactively clean up images to save disk space
+        try:
+            # Always remove per-instance eval image
+            remove_image(client, test_spec.instance_image_key, "quiet")
+            # Optionally remove env image if requested
+            if os.environ.get("SB_CLEAN_ENV_IMAGES", "0") == "1":
+                remove_image(client, test_spec.env_image_key, "quiet")
         except Exception:
             pass
         close_logger(logger)

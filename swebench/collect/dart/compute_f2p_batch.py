@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Iterable
 
-from swebench.collect.compute_f2p_single import compute_f2p_for_instance
+from swebench.collect.dart.compute_f2p_single import compute_f2p_for_instance
 from swebench.harness.constants.dart import MAP_REPO_VERSION_TO_SPECS_DART
 from swebench.harness.constants import RUN_EVALUATION_LOG_DIR
 

@@ -8,6 +8,7 @@ import sys
 import traceback
 
 from pathlib import Path
+import os
 
 from swebench.harness.constants import (
     BASE_IMAGE_BUILD_DIR,
@@ -153,11 +154,13 @@ def build_image(
                 cmd.append("--no-cache")
             cmd.append(str(build_dir))
             logger.info(f"Running: {' '.join(cmd)}")
+            build_timeout = int(os.environ.get("SB_DOCKER_BUILD_TIMEOUT", "1800"))
             proc = subprocess.run(
                 cmd,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
                 text=True,
+                timeout=build_timeout,
             )
             logger.info(proc.stdout)
             if proc.returncode != 0:
@@ -557,15 +560,43 @@ def build_container(
         run_args = test_spec.docker_specs.get("run_args", {})
         cap_add = run_args.get("cap_add", [])
 
-        container = client.containers.create(
-            image=test_spec.instance_image_key,
-            name=test_spec.get_instance_container_name(run_id),
-            user=DOCKER_USER,
-            detach=True,
-            command="tail -f /dev/null",
-            platform=test_spec.platform,
-            cap_add=cap_add,
-        )
+        name = test_spec.get_instance_container_name(run_id)
+        try:
+            container = client.containers.create(
+                image=test_spec.instance_image_key,
+                name=name,
+                user=DOCKER_USER,
+                detach=True,
+                command="tail -f /dev/null",
+                platform=test_spec.platform,
+                cap_add=cap_add,
+            )
+        except docker.errors.APIError as api_err:
+            # Handle 409 Conflict (container name already in use) by removing and retrying once
+            if getattr(api_err, "status_code", None) == 409 or "Conflict" in str(api_err):
+                logger.info(
+                    f"Container name conflict for {name}. Removing existing container and retrying..."
+                )
+                try:
+                    old = client.containers.get(name)
+                    try:
+                        old.stop()
+                    except Exception:
+                        pass
+                    old.remove()
+                except Exception:
+                    pass
+                container = client.containers.create(
+                    image=test_spec.instance_image_key,
+                    name=name,
+                    user=DOCKER_USER,
+                    detach=True,
+                    command="tail -f /dev/null",
+                    platform=test_spec.platform,
+                    cap_add=cap_add,
+                )
+            else:
+                raise
         logger.info(f"Container for {test_spec.instance_id} created: {container.id}")
         return container
     except Exception as e:

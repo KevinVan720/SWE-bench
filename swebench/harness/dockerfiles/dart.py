@@ -14,6 +14,7 @@ FROM dart:{dart_sdk_version}
 RUN apt-get update && apt-get install -y \
   curl \
   git \
+  patch \
   unzip \
   xz-utils \
   libgtk-3-dev \
@@ -30,7 +31,6 @@ ENV FLUTTER_ROOT=$FLUTTER_HOME
 
 RUN git clone --depth 1 --branch ${{FLUTTER_VERSION}} https://github.com/flutter/flutter.git ${{FLUTTER_HOME}} && \
     ${{FLUTTER_HOME}}/bin/flutter config --no-analytics && \
-    ${{FLUTTER_HOME}}/bin/flutter precache || true && \
     ${{FLUTTER_HOME}}/bin/flutter --version
 
 ENV PATH="${{FLUTTER_HOME}}/bin:${{PATH}}"
@@ -50,6 +50,8 @@ COPY ./setup_env.sh /root/
 RUN sed -i -e 's/\r$//' /root/setup_env.sh
 RUN chmod +x /root/setup_env.sh
 ENV DART_SDK_VERSION={dart_sdk_version}
+# If the base is Dart-only, ensure Dart SDK path is ahead of Flutter (if any)
+ENV PATH="/usr/lib/dart/bin:${{PATH}}"
 # Flutter base already provides Dart SDK - no need for separate system installation
 RUN /bin/bash -c "/root/setup_env.sh"
 

@@ -126,9 +126,17 @@ class TestSpec:
         # Use a minimal Dart-only base image when testing pure Dart (non-Flutter) packages.
         docker_kwargs = {**DEFAULT_DOCKER_SPECS, **self.docker_specs}
         if self.language == "dart":
-            # Always use Flutter-enabled images for Dart packages to handle monorepos
-            # that may contain both Dart and Flutter packages
-            pass  # Don't set dart_only=True
+            # Decide base image type based on whether this instance uses Flutter.
+            # Detect Flutter usage from install/test commands (not from debug lines in eval script).
+            has_explicit_flutter_version = ("flutter_version" in self.docker_specs)
+            spec_cmds = [
+                *self.docker_specs.get("install", []),
+                *self.docker_specs.get("test_cmd", []),
+            ]
+            scripts_concat = "\n".join(spec_cmds).lower()
+            uses_flutter = ("flutter " in scripts_concat)
+            if not has_explicit_flutter_version and not uses_flutter:
+                docker_kwargs["dart_only"] = True
         return get_dockerfile_base(
             self.platform,
             self.arch,

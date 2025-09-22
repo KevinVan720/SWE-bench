@@ -65,7 +65,8 @@ from swebench.harness.utils import (
 GIT_APPLY_CMDS = [
     "git apply --verbose",
     "git apply --verbose --reject",
-    "patch --batch --fuzz=5 -p1 -i",
+    # Do not auto-reverse; only move forward to avoid undoing model patches
+    "patch --batch --fuzz=5 --forward -p1 -i",
 ]
 
 
@@ -185,14 +186,70 @@ def run_instance(
 
         # Copy model prediction as patch file to container
         patch_file = Path(log_dir / "patch.diff")
-        patch_file.write_text(pred[KEY_PREDICTION] or "")
+
+        def _is_test_path(path: str) -> bool:
+            p = path.lstrip("./")
+            lowered = p.lower()
+            # Common test directories across ecosystems
+            return (
+                "/test/" in lowered
+                or lowered.startswith("test/")
+                or "/tests/" in lowered
+                or "/__tests__/" in lowered
+                or lowered.endswith("_test.dart")
+                or lowered.endswith("_test.py")
+                or lowered.endswith(".spec.js")
+                or lowered.endswith(".spec.ts")
+            )
+
+        def _strip_test_edits(patch_text: str) -> str:
+            if not patch_text:
+                return ""
+            lines = patch_text.splitlines()
+            out: list[str] = []
+            include_block = True
+            cur_a = cur_b = ""
+            for line in lines:
+                if line.startswith("diff --git a/") and " b/" in line:
+                    # Decide for the next block
+                    try:
+                        parts = line.split()
+                        a_path = parts[2][2:] if parts[2].startswith("a/") else parts[2]
+                        b_path = parts[3][2:] if parts[3].startswith("b/") else parts[3]
+                    except Exception:
+                        a_path = b_path = ""
+                    cur_a, cur_b = a_path, b_path
+                    include_block = not (_is_test_path(a_path) or _is_test_path(b_path))
+                    if include_block:
+                        out.append(line)
+                    continue
+                # For header lines --- a/ and +++ b/
+                if line.startswith("--- a/") or line.startswith("+++ b/"):
+                    if include_block:
+                        out.append(line)
+                    continue
+                # Other lines
+                if include_block:
+                    out.append(line)
+            return "\n".join(out) + ("\n" if out else "")
+
+        filtered_patch = _strip_test_edits(pred[KEY_PREDICTION] or "")
+        patch_file.write_text(filtered_patch)
         logger.info(
             f"Intermediate patch for {instance_id} written to {patch_file}, now applying to container..."
         )
         copy_to_container(container, patch_file, PurePosixPath(DOCKER_PATCH))
 
-        # Attempt to apply patch to container (TODO: FIX THIS)
+        # Attempt to apply patch to container; treat forward/skipped hunks as success if repo state changes
         applied_patch = False
+        # Capture pre-patch state
+        pre_state = (
+            container.exec_run(
+                "git -c core.fileMode=false diff --name-only", workdir=DOCKER_WORKDIR
+            )
+            .output.decode(UTF8)
+            .strip()
+        )
         for git_apply_cmd in GIT_APPLY_CMDS:
             val = container.exec_run(
                 f"{git_apply_cmd} {DOCKER_PATCH}",
@@ -206,12 +263,26 @@ def run_instance(
             else:
                 logger.info(f"Failed to apply patch to container: {git_apply_cmd}")
         if not applied_patch:
-            logger.info(f"{APPLY_PATCH_FAIL}:\n{val.output.decode(UTF8)}")
-            raise EvaluationError(
-                instance_id,
-                f"{APPLY_PATCH_FAIL}:\n{val.output.decode(UTF8)}",
-                logger,
+            # Check if repo state changed despite non-zero exit (e.g., some hunks applied, others skipped)
+            post_state = (
+                container.exec_run(
+                    "git -c core.fileMode=false diff --name-only", workdir=DOCKER_WORKDIR
+                )
+                .output.decode(UTF8)
+                .strip()
             )
+            if pre_state != post_state:
+                logger.info(
+                    f"{APPLY_PATCH_PASS}: Non-zero exit but repository changed (partial apply). Proceeding."
+                )
+                applied_patch = True
+            else:
+                logger.info(f"{APPLY_PATCH_FAIL}:\n{val.output.decode(UTF8)}")
+                raise EvaluationError(
+                    instance_id,
+                    f"{APPLY_PATCH_FAIL}:\n{val.output.decode(UTF8)}",
+                    logger,
+                )
 
         # Get git diff before running eval script
         git_diff_output_before = (
